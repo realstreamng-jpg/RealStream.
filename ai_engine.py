@@ -1,112 +1,56 @@
 
-import os
 import uuid
-from datetime import datetime, timezone
-from dataclasses import dataclass, asdict
-from typing import Optional
+import time
+import threading
+
+jobs = {}
+jobs_lock = threading.Lock()
 
 
-SUPPORTED_QUALITIES = ["HD", "Ultra-realistic HD", "4K"]
+def create_job(user_id, image_file, video_file, quality="HD"):
+    if not image_file or not video_file:
+        raise ValueError("Reference image and video are required")
 
-SUPPORTED_MODES = ["live", "video"]
+    if quality not in ["HD", "Ultra-realistic HD"]:
+        raise ValueError("Unsupported quality")
 
-SUPPORTED_FORMATS = [
-    "image/jpeg",
-    "image/png",
-    "image/webp"
-]
+    job_id = str(uuid.uuid4())
 
-
-@dataclass
-class TransformationJob:
-    job_id: str
-    user_id: int
-    mode: str
-    quality: str
-    reference_image: str
-    status: str
-    created_at: str
-
-
-def validate_transformation(
-    mode,
-    quality,
-    reference_image,
-    consent
-):
-    if mode not in SUPPORTED_MODES:
-        raise ValueError("Invalid transformation mode")
-
-    if quality not in SUPPORTED_QUALITIES:
-        raise ValueError("Unsupported quality setting")
-
-    if not reference_image:
-        raise ValueError("Reference image is required")
-
-    if consent is not True:
-        raise ValueError("User consent is required")
-
-    return True
-
-
-def create_transformation_job(
-    user_id,
-    mode,
-    quality,
-    reference_image,
-    consent
-):
-    validate_transformation(
-        mode,
-        quality,
-        reference_image,
-        consent
-    )
-
-    job = TransformationJob(
-        job_id=str(uuid.uuid4()),
-        user_id=user_id,
-        mode=mode,
-        quality=quality,
-        reference_image=reference_image,
-        status="queued",
-        created_at=datetime.now(
-            timezone.utc
-        ).isoformat()
-    )
-
-    return asdict(job)
-
-
-def get_transformation_status(job):
-    return {
-        "job_id": job["job_id"],
-        "status": job["status"],
-        "quality": job["quality"],
-        "mode": job["mode"]
+    job = {
+        "job_id": job_id,
+        "user_id": user_id,
+        "image_file": image_file,
+        "video_file": video_file,
+        "quality": quality,
+        "status": "queued",
+        "created_at": time.time(),
+        "result": None,
+        "error": None
     }
 
+    with jobs_lock:
+        jobs[job_id] = job
 
-def provider_is_configured():
-    return bool(
-        os.getenv("AI_PROVIDER_API_KEY")
-        and os.getenv("AI_PROVIDER_URL")
-    )
+    return job_id
 
 
-def get_engine_status():
-    return {
-        "engine": "RealStream AI",
-        "quality": "Ultra-realistic HD",
-        "supported_modes": SUPPORTED_MODES,
-        "provider_configured": provider_is_configured(),
-        "status": (
-            "ready_for_provider_connection"
-            if provider_is_configured()
-            else "awaiting_provider_connection"
-        )
-    }
+def get_job(job_id, user_id):
+    with jobs_lock:
+        job = jobs.get(job_id)
+
+        if not job or job["user_id"] != user_id:
+            return None
+
+        return dict(job)
 
 
-if __name__ == "__main__":
-    print(get_engine_status())
+def update_job(job_id, status, result=None, error=None):
+    with jobs_lock:
+        if job_id not in jobs:
+            return False
+
+        jobs[job_id]["status"] = status
+        jobs[job_id]["result"] = result
+        jobs[job_id]["error"] = error
+
+        return True
