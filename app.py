@@ -4,16 +4,16 @@ import time
 import sqlite3
 import hashlib
 import secrets
+from pathlib import Path
 from datetime import datetime, timezone
 from functools import wraps
 
-from flask import (
-    Flask, request, jsonify, g
-)
+from flask import Flask, request, jsonify, g
+from uploads import save_upload
 
 app = Flask(__name__)
 
-app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
 
 DATABASE = os.getenv("DATABASE_PATH", "realstream.db")
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -21,7 +21,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("Set SECRET_KEY in your environment variables.")
 
-UPLOAD_FOLDER = "uploads"
+UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
@@ -104,6 +104,7 @@ def verify_password(password, stored):
             p=1
         )
         return secrets.compare_digest(actual, expected)
+
     except (ValueError, TypeError):
         return False
 
@@ -118,7 +119,11 @@ def authenticate(f):
 
         token = token[7:]
 
+        if not token.startswith("auth_"):
+            return jsonify({"error": "Invalid login session"}), 401
+
         db = get_db()
+
         session = db.execute("""
             SELECT users.id, users.username, users.credits
             FROM users
@@ -135,13 +140,19 @@ def authenticate(f):
     return decorated
 
 
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({"error": "Upload exceeds the 105 MB request limit"}), 413
+
+
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({
         "name": "RealStream",
         "status": "API online",
         "quality": "Ultra-realistic HD",
-        "billing": "1 credit per 5 seconds"
+        "billing": "1 credit per 5 seconds",
+        "uploads": ["reference-image", "driving-video"]
     })
 
 
@@ -152,10 +163,10 @@ def register():
     username = data.get("username", "").strip()
     password = data.get("password", "")
 
-    if len(username) < 3 or len(username) > 40:
+    if not isinstance(username, str) or not 3 <= len(username) <= 40:
         return jsonify({"error": "Username must be 3-40 characters"}), 400
 
-    if len(password) < 12:
+    if not isinstance(password, str) or len(password) < 12:
         return jsonify({"error": "Password must be at least 12 characters"}), 400
 
     db = get_db()
@@ -169,6 +180,7 @@ def register():
             hash_password(password),
             datetime.now(timezone.utc).isoformat()
         ))
+
         db.commit()
 
         return jsonify({"message": "Account created successfully"}), 201
@@ -181,8 +193,11 @@ def register():
 def login():
     data = request.get_json(silent=True) or {}
 
-    username = data.get("username", "").strip()
+    username = data.get("username", "")
     password = data.get("password", "")
+
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({"error": "Invalid login details"}), 400
 
     db = get_db()
 
@@ -193,12 +208,13 @@ def login():
     if not user or not verify_password(password, user["password_hash"]):
         return jsonify({"error": "Invalid login details"}), 401
 
-    token = secrets.token_urlsafe(32)
+    token = "auth_" + secrets.token_urlsafe(32)
+    now = time.time()
 
     db.execute("""
         INSERT INTO sessions (id, user_id, started_at, last_billed_at)
         VALUES (?, ?, ?, ?)
-    """, (token, user["id"], time.time(), time.time()))
+    """, (token, user["id"], now, now))
 
     db.commit()
 
@@ -233,10 +249,14 @@ def add_credits():
     username = data.get("username", "")
     credits = data.get("credits", 0)
 
+    if not isinstance(username, str):
+        return jsonify({"error": "Invalid username"}), 400
+
     if type(credits) is not int or not 1 <= credits <= 100000:
         return jsonify({"error": "Invalid credit amount"}), 400
 
     db = get_db()
+
     user = db.execute(
         "SELECT id FROM users WHERE username = ?", (username,)
     ).fetchone()
@@ -262,7 +282,48 @@ def add_credits():
 
     db.commit()
 
-    return jsonify({"message": "Credits added", "credits_added": credits})
+    return jsonify({
+        "message": "Credits added",
+        "credits_added": credits
+    })
+
+
+@app.route("/upload/reference-image", methods=["POST"])
+@authenticate
+def upload_reference_image():
+    try:
+        saved_file = save_upload(
+            request.files.get("file"),
+            "image",
+            g.user["id"]
+        )
+
+        return jsonify({
+            "message": "Reference image uploaded",
+            "file": saved_file
+        }), 201
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@app.route("/upload/driving-video", methods=["POST"])
+@authenticate
+def upload_driving_video():
+    try:
+        saved_file = save_upload(
+            request.files.get("file"),
+            "video",
+            g.user["id"]
+        )
+
+        return jsonify({
+            "message": "Driving video uploaded",
+            "file": saved_file
+        }), 201
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
 
 
 @app.route("/stream/start", methods=["POST"])
@@ -278,7 +339,7 @@ def start_stream():
     if user["credits"] < 1:
         return jsonify({"error": "Insufficient credits"}), 402
 
-    session_id = secrets.token_urlsafe(24)
+    session_id = "stream_" + secrets.token_urlsafe(24)
     now = time.time()
 
     db.execute("""
@@ -325,4 +386,7 @@ def stop_stream():
 initialize_database()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", 5000))
+    )
