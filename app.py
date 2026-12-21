@@ -4,24 +4,26 @@ import time
 import sqlite3
 import hashlib
 import secrets
-from pathlib import Path
 from datetime import datetime, timezone
 from functools import wraps
+from pathlib import Path
 
 from flask import Flask, request, jsonify, g
 from uploads import save_upload
+from ai_engine import create_job, get_job
 
 app = Flask(__name__)
-
 app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
 
 DATABASE = os.getenv("DATABASE_PATH", "realstream.db")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 if not SECRET_KEY:
-    raise RuntimeError("Set SECRET_KEY in your environment variables.")
+    raise RuntimeError("Set SECRET_KEY in environment variables.")
 
-UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
+UPLOAD_FOLDER = os.path.realpath(
+    os.getenv("UPLOAD_FOLDER", "uploads")
+)
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
@@ -122,9 +124,7 @@ def authenticate(f):
         if not token.startswith("auth_"):
             return jsonify({"error": "Invalid login session"}), 401
 
-        db = get_db()
-
-        session = db.execute("""
+        session = get_db().execute("""
             SELECT users.id, users.username, users.credits
             FROM users
             JOIN sessions ON sessions.user_id = users.id
@@ -142,7 +142,7 @@ def authenticate(f):
 
 @app.errorhandler(413)
 def file_too_large(error):
-    return jsonify({"error": "Upload exceeds the 105 MB request limit"}), 413
+    return jsonify({"error": "Upload exceeds 105 MB"}), 413
 
 
 @app.route("/", methods=["GET"])
@@ -152,15 +152,21 @@ def home():
         "status": "API online",
         "quality": "Ultra-realistic HD",
         "billing": "1 credit per 5 seconds",
-        "uploads": ["reference-image", "driving-video"]
+        "features": [
+            "Registration",
+            "Login",
+            "Credits",
+            "Image uploads",
+            "Video uploads",
+            "Transformation jobs"
+        ]
     })
 
 
 @app.route("/register", methods=["POST"])
 def register():
     data = request.get_json(silent=True) or {}
-
-    username = data.get("username", "").strip()
+    username = data.get("username", "")
     password = data.get("password", "")
 
     if not isinstance(username, str) or not 3 <= len(username) <= 40:
@@ -169,9 +175,8 @@ def register():
     if not isinstance(password, str) or len(password) < 12:
         return jsonify({"error": "Password must be at least 12 characters"}), 400
 
-    db = get_db()
-
     try:
+        db = get_db()
         db.execute("""
             INSERT INTO users (username, password_hash, created_at)
             VALUES (?, ?, ?)
@@ -180,10 +185,9 @@ def register():
             hash_password(password),
             datetime.now(timezone.utc).isoformat()
         ))
-
         db.commit()
 
-        return jsonify({"message": "Account created successfully"}), 201
+        return jsonify({"message": "Account created"}), 201
 
     except sqlite3.IntegrityError:
         return jsonify({"error": "Username already exists"}), 409
@@ -192,18 +196,16 @@ def register():
 @app.route("/login", methods=["POST"])
 def login():
     data = request.get_json(silent=True) or {}
-
     username = data.get("username", "")
     password = data.get("password", "")
 
     if not isinstance(username, str) or not isinstance(password, str):
         return jsonify({"error": "Invalid login details"}), 400
 
-    db = get_db()
-
-    user = db.execute("""
-        SELECT * FROM users WHERE username = ?
-    """, (username,)).fetchone()
+    user = get_db().execute(
+        "SELECT * FROM users WHERE username = ?",
+        (username,)
+    ).fetchone()
 
     if not user or not verify_password(password, user["password_hash"]):
         return jsonify({"error": "Invalid login details"}), 401
@@ -211,11 +213,11 @@ def login():
     token = "auth_" + secrets.token_urlsafe(32)
     now = time.time()
 
+    db = get_db()
     db.execute("""
         INSERT INTO sessions (id, user_id, started_at, last_billed_at)
         VALUES (?, ?, ?, ?)
     """, (token, user["id"], now, now))
-
     db.commit()
 
     return jsonify({
@@ -256,9 +258,9 @@ def add_credits():
         return jsonify({"error": "Invalid credit amount"}), 400
 
     db = get_db()
-
     user = db.execute(
-        "SELECT id FROM users WHERE username = ?", (username,)
+        "SELECT id FROM users WHERE username = ?",
+        (username,)
     ).fetchone()
 
     if not user:
@@ -297,7 +299,6 @@ def upload_reference_image():
             "image",
             g.user["id"]
         )
-
         return jsonify({
             "message": "Reference image uploaded",
             "file": saved_file
@@ -316,14 +317,80 @@ def upload_driving_video():
             "video",
             g.user["id"]
         )
-
         return jsonify({
-            "message": "Driving video uploaded",
+            "message": "Video uploaded",
             "file": saved_file
         }), 201
 
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+
+
+@app.route("/transform/create", methods=["POST"])
+@authenticate
+def create_transformation():
+    data = request.get_json(silent=True) or {}
+
+    image_file = data.get("image_file", "")
+    video_file = data.get("video_file", "")
+    quality = data.get("quality", "HD")
+
+    if not isinstance(image_file, str) or not isinstance(video_file, str):
+        return jsonify({"error": "Invalid file references"}), 400
+
+    user_prefix = str(g.user["id"]) + "/"
+
+    if not image_file.startswith(user_prefix):
+        return jsonify({"error": "Invalid image file"}), 400
+
+    if not video_file.startswith(user_prefix):
+        return jsonify({"error": "Invalid video file"}), 400
+
+    image_path = os.path.realpath(os.path.join(UPLOAD_FOLDER, image_file))
+    video_path = os.path.realpath(os.path.join(UPLOAD_FOLDER, video_file))
+
+    if not image_path.startswith(UPLOAD_FOLDER + os.sep):
+        return jsonify({"error": "Invalid image path"}), 400
+
+    if not video_path.startswith(UPLOAD_FOLDER + os.sep):
+        return jsonify({"error": "Invalid video path"}), 400
+
+    if not os.path.isfile(image_path) or not os.path.isfile(video_path):
+        return jsonify({"error": "Uploaded files not found"}), 404
+
+    try:
+        job_id = create_job(
+            g.user["id"],
+            image_path,
+            video_path,
+            quality
+        )
+
+        return jsonify({
+            "message": "Transformation job created",
+            "job_id": job_id,
+            "status": "queued"
+        }), 201
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@app.route("/transform/status/<job_id>", methods=["GET"])
+@authenticate
+def transformation_status(job_id):
+    job = get_job(job_id, g.user["id"])
+
+    if not job:
+        return jsonify({"error": "Job not found"}), 404
+
+    return jsonify({
+        "job_id": job["job_id"],
+        "status": job["status"],
+        "quality": job["quality"],
+        "result": job["result"],
+        "error": job["error"]
+    })
 
 
 @app.route("/stream/start", methods=["POST"])
@@ -347,7 +414,6 @@ def start_stream():
         (id, user_id, started_at, last_billed_at, active)
         VALUES (?, ?, ?, ?, 1)
     """, (session_id, g.user["id"], now, now))
-
     db.commit()
 
     return jsonify({
@@ -364,7 +430,6 @@ def stop_stream():
     session_id = data.get("stream_session", "")
 
     db = get_db()
-
     session = db.execute("""
         SELECT * FROM sessions
         WHERE id = ? AND user_id = ? AND active = 1
@@ -373,11 +438,10 @@ def stop_stream():
     if not session:
         return jsonify({"error": "Active stream not found"}), 404
 
-    db.execute("""
-        UPDATE sessions SET active = 0
-        WHERE id = ?
-    """, (session_id,))
-
+    db.execute(
+        "UPDATE sessions SET active = 0 WHERE id = ?",
+        (session_id,)
+    )
     db.commit()
 
     return jsonify({"message": "Stream stopped"})
