@@ -183,7 +183,7 @@ function switchAuth(){let reg=!document.getElementById("registerFields").classLi
 async function register(){let username=regUsername.value.trim(),email=regEmail.value.trim(),password=regPassword.value;if(username.length<3||username.length>40)return message("authMessage","Username must be 3–40 characters.");if(password.length<5)return message("authMessage","Password must contain at least 5 characters.");if(!email)return message("authMessage","Enter your email address.");registerButton.disabled=true;let {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});registerButton.disabled=false;if(error)return message("authMessage",error.message);if(!data.session)return message("authMessage","Account created, but no login session was returned. Check Supabase email confirmation settings.");currentUser=data.user;await loadDashboard()}
 async function login(){loginButton.disabled=true;let {data,error}=await client.auth.signInWithPassword({email:loginEmail.value.trim(),password:loginPassword.value});loginButton.disabled=false;if(error)return message("authMessage",error.message);currentUser=data.user;await loadDashboard()}
 async function loadDashboard(){if(!currentUser)return;let {data:profile,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();if(error||!profile)return message("authMessage","Your account profile is not ready. Refresh and try again.");currentProfile=profile;account.classList.add("hidden");home.classList.add("hidden");dashboard.classList.remove("hidden");menuButton.classList.remove("hidden");cardUsername.textContent=profile.username||"Customer";cardCredits.textContent=Number(profile.credits||0).toLocaleString();cardRole.textContent=profile.role.toUpperCase();accountEmail.textContent=currentUser.email;accountUsername.textContent=profile.username||"";accountRole.textContent=profile.role;dashboardHeading.textContent=isOwner()?"Owner Dashboard":"Customer Dashboard";adminMenuButton.classList.toggle("hidden",!isOwner());showPage("dashboardPage");await restoreReferencePhotos();updateSessionDisplay()}
-async function refreshBalance(){if(!currentUser)return;const {data,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();if(error)return message("balanceMessage","Could not refresh balance: "+error.message);currentProfile=data;cardCredits.textContent=Number(data.credits||0).toLocaleString();message("balanceMessage","Balance refreshed: "+Number(data.credits||0).toLocaleString()+" credits.");}
+async function refreshBalance(){if(!currentUser)return;const btn=document.getElementById("refreshBalanceButton");if(btn)btn.disabled=true;try{const {data,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();if(error)throw error;currentProfile=data;const balance=Number(data.credits||0);cardCredits.textContent=balance.toLocaleString();sessionBalance.textContent=balance.toLocaleString();message("balanceMessage","Balance refreshed: "+balance.toLocaleString()+" credits.");}catch(e){message("balanceMessage","Refresh failed: "+(e.message||"Please try again."));}finally{if(btn)btn.disabled=false;}}
 function isOwner(){return !!currentUser&&String(currentUser.email||"").toLowerCase()===OWNER_EMAIL}
 async function loadPackages(){
  const list=document.getElementById("packagesList");list.textContent="Loading packages...";
@@ -244,7 +244,35 @@ document.addEventListener("fullscreenchange",()=>{
  const box=document.getElementById("cameraBox"),close=document.getElementById("fullscreenClose");
  if(!document.fullscreenElement&&box&&!box.classList.contains("preview-fullscreen")){close.classList.add("hidden");document.body.style.overflow="";}
 });
-function updateSessionDisplay(){let elapsed=liveStartedAt?Math.floor((Date.now()-liveStartedAt)/1000):liveElapsed;let used=Math.min(liveStartCredits,Math.floor(elapsed/5));let remaining=Math.max(0,liveStartCredits-used);sessionTimer.textContent=formatClock(elapsed);sessionUsed.textContent=used.toLocaleString();sessionBalance.textContent=remaining.toLocaleString();sessionTimeLeft.textContent=formatUsageTime(remaining)}
+let liveCreditsCharged=0,liveChargeBusy=false;
+function updateSessionDisplay(){
+ let elapsed=liveStartedAt?Math.floor((Date.now()-liveStartedAt)/1000):liveElapsed;
+ let used=Math.min(liveStartCredits,Math.floor(elapsed/5));
+ let remaining=Math.max(0,Number(currentProfile?.credits??(liveStartCredits-liveCreditsCharged)));
+ sessionTimer.textContent=formatClock(elapsed);
+ sessionUsed.textContent=liveCreditsCharged.toLocaleString();
+ sessionBalance.textContent=remaining.toLocaleString();
+ sessionTimeLeft.textContent=formatUsageTime(remaining);
+}
+async function chargeLiveCredit(){
+ if(liveChargeBusy||!liveInterval||!currentUser)return;
+ liveChargeBusy=true;
+ try{
+  const {data,error}=await client.rpc("consume_live_credit");
+  if(error)throw error;
+  const remaining=Number(data);
+  if(!Number.isFinite(remaining))throw new Error("The credit deduction function returned an invalid balance.");
+  liveCreditsCharged++;
+  currentProfile={...currentProfile,credits:remaining};
+  cardCredits.textContent=remaining.toLocaleString();
+  sessionUsed.textContent=liveCreditsCharged.toLocaleString();
+  sessionBalance.textContent=remaining.toLocaleString();
+  sessionTimeLeft.textContent=formatUsageTime(remaining);
+  if(remaining<=0)stopLive("Your credits have finished. The live session has stopped.");
+ }catch(e){
+  stopLive("Credit deduction failed, so the live session was stopped to protect your balance. "+(e.message||"Check the Supabase consume_live_credit function."));
+ }finally{liveChargeBusy=false;}
+}
 async function startLive(){
  if(liveInterval)return;
  if(!currentProfile||Number(currentProfile.credits||0)<=0)return message("liveMessage","You do not have enough credits. Buy a package first.");
@@ -257,16 +285,31 @@ async function startLive(){
  const pack=await client.from("packages").select("call_duration_seconds").eq("id",payment.data.package_id).maybeSingle();
  if(pack.error)return message("liveMessage","Could not load your package timer: "+pack.error.message);
  const configuredDuration=Number(pack.data?.call_duration_seconds||0);
- liveStartCredits=Number(currentProfile.credits);
+ liveStartCredits=Number(currentProfile.credits);liveCreditsCharged=0;liveChargeBusy=false;
  liveLimitSeconds=Number.isFinite(configuredDuration)&&configuredDuration>0?configuredDuration:liveStartCredits*5;
  if(!Number.isFinite(liveLimitSeconds)||liveLimitSeconds<=0)return message("liveMessage","Your account has no usable session time. Please contact support.");
  liveElapsed=0;liveStartedAt=Date.now();
  document.getElementById("startLiveButton").disabled=true;document.getElementById("stopLiveButton").disabled=false;
- message("liveMessage","LIVE SESSION RUNNING. Session limit: "+formatClock(liveLimitSeconds)+(configuredDuration>0?" (package timer).":" (credit allowance; package timer was not configured).")+" AI body transformation is not connected yet.");
- liveInterval=setInterval(()=>{updateSessionDisplay();let consumed=Math.floor((Date.now()-liveStartedAt)/5000);if(consumed>=liveStartCredits)stopLive("Your displayed credit allowance has reached zero. The session has stopped.");else if(Math.floor((Date.now()-liveStartedAt)/1000)>=liveLimitSeconds)stopLive("Your package session time has ended.");},1000);
+ message("liveMessage","LIVE SESSION RUNNING. Credits are deducted from your account at 1 credit per 5 seconds. "+(configuredDuration>0?"Your package timer is active.":"Using your credit allowance."));
+ liveInterval=setInterval(async()=>{
+  if(!liveStartedAt)return;
+  const elapsed=Math.floor((Date.now()-liveStartedAt)/1000);
+  updateSessionDisplay();
+  if(elapsed>=liveLimitSeconds){stopLive("Your package session time has ended.");return;}
+  const due=Math.floor(elapsed/5);
+  if(due>liveCreditsCharged&&!liveChargeBusy)await chargeLiveCredit();
+ },1000);
  updateSessionDisplay();
 }
-function stopLive(reason){if(liveInterval){clearInterval(liveInterval);liveInterval=null}if(liveStartedAt)liveElapsed=Math.floor((Date.now()-liveStartedAt)/1000);liveStartedAt=null;document.getElementById("startLiveButton").disabled=false;document.getElementById("stopLiveButton").disabled=true;updateSessionDisplay();if(reason)message("liveMessage",reason)}
+function stopLive(reason){
+ if(liveInterval){clearInterval(liveInterval);liveInterval=null}
+ if(liveStartedAt)liveElapsed=Math.floor((Date.now()-liveStartedAt)/1000);
+ liveStartedAt=null;
+ document.getElementById("startLiveButton").disabled=false;
+ document.getElementById("stopLiveButton").disabled=true;
+ updateSessionDisplay();
+ if(reason)message("liveMessage",reason);
+}
 async function loadAdminDashboard(){if(!isOwner())return showPage("dashboardPage");adminMessage.classList.add("hidden");adminUserCount.textContent="…";adminPendingCount.textContent="…";adminPackages.textContent="Loading...";adminPayments.textContent="Loading...";adminCustomers.textContent="Loading...";let [users,payments,transforms,packs]=await Promise.all([client.from("profiles").select("id,username,credits,role,created_at"),client.from("payment_requests").select("id,user_id,package_name,amount,status,credits_granted,created_at,receipt_path").order("created_at",{ascending:false}).limit(50),client.from("transformations").select("id,status"),client.from("packages").select("id,name,price,credits,call_duration_seconds,active").order("id")]);adminUserCount.textContent=users.error?"Blocked by database policy":String(users.data?.length||0);adminPendingCount.textContent=payments.error?"Blocked":String((payments.data||[]).filter(p=>p.status==="pending").length);adminTransformCount.textContent=transforms.error?"Blocked":String(transforms.data?.length||0);renderAdminPackages(packs.data||[],packs.error);renderAdminPayments(payments.data||[],payments.error);renderAdminCustomers(users.data||[],users.error);if(users.error||payments.error||packs.error)message("adminMessage","Some admin data is blocked by current Supabase Row Level Security. The owner-only database policies and secure approval functions must be installed before these controls can change records.")}
 function renderAdminPackages(rows,error){
  adminPackages.innerHTML="";
