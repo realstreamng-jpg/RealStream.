@@ -31,11 +31,11 @@ p{color:var(--muted);line-height:1.55}
 .hero h1{font-size:clamp(28px,6vw,43px)}
 .hero span{color:var(--cyan)}
 .card-wrap{display:flex;justify-content:center;margin:18px 0}
-.atm-card{width:min(100%,390px);aspect-ratio:1.586;border-radius:22px;padding:20px;background:linear-gradient(135deg,#102b49,#07546b 65%,#10243c);border:1px solid #39d8ed;box-shadow:0 15px 40px #0008;display:flex;flex-direction:column;justify-content:space-between}
+.atm-card{width:min(100%,320px);aspect-ratio:1.72;border-radius:18px;padding:15px;background:linear-gradient(135deg,#102b49,#07546b 65%,#10243c);border:1px solid #39d8ed;box-shadow:0 15px 40px #0008;display:flex;flex-direction:column;justify-content:space-between}
 .card-top,.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .card-label{font-size:10px;letter-spacing:2px;color:#b8eff7}
-.card-credit{font-size:35px;font-weight:800;margin-top:7px}
-.card-name{font-weight:bold;overflow-wrap:anywhere}
+.card-credit{font-size:28px;font-weight:800;margin-top:5px}
+.card-name{font-weight:bold;overflow-wrap:anywhere}.atm-refresh{width:auto;display:inline-block;padding:6px 10px;margin:7px 0 0;font-size:11px;border-radius:8px}.dashboard-actions{display:flex;gap:8px}.dashboard-actions button{flex:1;padding:9px 8px;margin:5px 0;font-size:12px;border-radius:9px}.dashboard-balance-message{font-size:11px;padding:6px 8px;margin-top:6px}
 .card-type{font-size:10px;color:#b8eff7}
 .menu-panel{position:fixed;z-index:40;top:66px;right:12px;width:min(300px,90vw);max-height:80vh;overflow:auto;background:#111d30;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 15px 40px #000b}
 .menu-panel button{background:#15263c;color:white;text-align:left;margin:4px 0}
@@ -111,15 +111,13 @@ small{color:var(--muted)}
 </section>
 <section id="dashboard" class="hidden">
 <section id="dashboardPage" class="app-page">
-<button class="secondary" id="refreshBalanceButton" onclick="refreshBalance()">Refresh Credit Balance</button><div id="balanceMessage" class="status hidden"></div>
-
 <div style="text-align:center"><h2 id="dashboardHeading">Your Dashboard</h2><p>Your account at a glance.</p></div>
 <div class="card-wrap"><div class="atm-card">
 <div class="card-top"><div class="card-label">REALSTREAM</div><div class="card-type" id="cardRole">CUSTOMER</div></div>
-<div><div class="card-label">AVAILABLE CREDITS</div><div class="card-credit" id="cardCredits">0</div></div>
+<div><div class="card-label">AVAILABLE CREDITS</div><div class="card-credit" id="cardCredits">0</div><button class="atm-refresh" id="refreshBalanceButton" onclick="refreshBalance()">Refresh Balance</button></div>
 <div class="card-bottom"><div><div class="card-label">ACCOUNT HOLDER</div><div class="card-name" id="cardUsername">Customer</div></div><div class="card-type">ACTIVE ACCOUNT</div></div>
-</div></div>
-<div class="panel"><h3>Welcome to RealStream</h3><p>Open Camera Studio to preview your camera, choose reference pictures and start a timed session.</p><button onclick="showPage('cameraPage')">Open Camera Studio</button><button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button></div>
+</div></div><div id="balanceMessage" class="status dashboard-balance-message hidden"></div>
+<div class="panel"><h3>Welcome to RealStream</h3><p>Open Camera Studio to preview your camera, choose reference pictures and start a timed session.</p><div class="dashboard-actions"><button onclick="showPage('cameraPage')">Open Studio</button><button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button></div></div>
 </section>
 <section id="cameraPage" class="app-page hidden">
 <h2 class="page-title">Camera Studio</h2><p>Preview your camera, choose reference pictures and control your live session in one place.</p>
@@ -254,11 +252,13 @@ async function startLive(){
  if(!payment.data?.package_id)return message("liveMessage","No approved package with a session timer was found. Please contact support.");
  const pack=await client.from("packages").select("call_duration_seconds").eq("id",payment.data.package_id).maybeSingle();
  if(pack.error)return message("liveMessage","Could not load your package timer: "+pack.error.message);
- liveLimitSeconds=Number(pack.data?.call_duration_seconds||0);
- if(!Number.isFinite(liveLimitSeconds)||liveLimitSeconds<=0)return message("liveMessage","Your approved package does not have a session timer configured yet. Please contact the owner.");
- liveStartCredits=Number(currentProfile.credits);liveElapsed=0;liveStartedAt=Date.now();
+ const configuredDuration=Number(pack.data?.call_duration_seconds||0);
+ liveStartCredits=Number(currentProfile.credits);
+ liveLimitSeconds=Number.isFinite(configuredDuration)&&configuredDuration>0?configuredDuration:liveStartCredits*5;
+ if(!Number.isFinite(liveLimitSeconds)||liveLimitSeconds<=0)return message("liveMessage","Your account has no usable session time. Please contact support.");
+ liveElapsed=0;liveStartedAt=Date.now();
  document.getElementById("startLiveButton").disabled=true;document.getElementById("stopLiveButton").disabled=false;
- message("liveMessage","LIVE SESSION RUNNING. Your approved package timer is "+formatClock(liveLimitSeconds)+". AI body transformation is not connected yet.");
+ message("liveMessage","LIVE SESSION RUNNING. Session limit: "+formatClock(liveLimitSeconds)+(configuredDuration>0?" (package timer).":" (credit allowance; package timer was not configured).")+" AI body transformation is not connected yet.");
  liveInterval=setInterval(()=>{updateSessionDisplay();let consumed=Math.floor((Date.now()-liveStartedAt)/5000);if(consumed>=liveStartCredits)stopLive("Your displayed credit allowance has reached zero. The session has stopped.");else if(Math.floor((Date.now()-liveStartedAt)/1000)>=liveLimitSeconds)stopLive("Your package session time has ended.");},1000);
  updateSessionDisplay();
 }
