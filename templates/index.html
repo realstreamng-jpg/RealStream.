@@ -53,7 +53,12 @@ p{color:var(--muted);line-height:1.55}
 .payment-screen{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(25px + env(safe-area-inset-bottom));display:none}.payment-screen.active{display:block}.payment-screen-inner{max-width:560px;margin:0 auto}.bank-number{font-size:30px;letter-spacing:2px;color:var(--cyan);font-weight:900;overflow-wrap:anywhere}.timer-adjust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.timer-adjust label{display:block;text-align:center;font-size:12px;color:var(--muted)}.timer-adjust input{text-align:center;font-size:22px;font-weight:800;padding:12px 5px}.social-state{font-size:12px;color:var(--muted)}
 .package button,.admin-item button{margin-bottom:0}
 .camera-box{background:#050a12;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:190px;display:flex;align-items:center;justify-content:center;position:relative}
-video{width:100%;max-height:430px;object-fit:contain;background:#050a12}
+video{width:100%;max-height:430px;object-fit:contain;background:#050a12;display:block}
+#poseCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1}
+.pose-tools{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b1728}
+.pose-tools .pose-buttons{display:flex;gap:8px}
+.pose-tools .pose-buttons button{flex:1;margin:5px 0}
+#poseStatus{font-size:13px;color:var(--cyan);padding:9px;border-radius:8px;background:#071321;margin-top:8px}
 .camera-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
 .live-actions{display:flex;gap:8px;margin:0 0 10px;max-width:360px}.live-actions button{min-height:42px}
 .live-actions button{width:auto;flex:1;margin:0;padding:10px 12px;font-size:13px}
@@ -123,10 +128,11 @@ small{color:var(--muted)}
 <h2 class="page-title">Camera Studio</h2><p>Preview your camera, choose reference pictures and control your live session in one place.</p>
 <div class="panel">
 <h3>Camera & Live Controls</h3>
-<div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay playsinline muted></video><span id="cameraPlaceholder" class="muted">Camera is not active.</span><button id="fullscreenClose" class="fullscreen-close hidden" onclick="toggleCameraFullscreen()">Close full screen ✕</button></div>
+<div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="poseCanvas" aria-hidden="true"></canvas><span id="cameraPlaceholder" class="muted">Camera is not active.</span><button id="fullscreenClose" class="fullscreen-close hidden" onclick="toggleCameraFullscreen()">Close full screen ✕</button></div>
 <div class="camera-actions"><button type="button" onclick="startCamera()">Enable Camera</button><button type="button" class="secondary" onclick="switchCamera()">Front / Rear</button><button type="button" class="secondary" onclick="toggleCameraFullscreen()">Expand Camera ⛶</button><button type="button" class="secondary" onclick="stopCamera()">Turn Camera Off</button></div>
 <div id="cameraMessage" class="status hidden"></div>
-<div class="session-inline"><div class="live-actions"><button type="button" id="startLiveButton" onclick="startLive()">START LIVE</button><button type="button" id="stopLiveButton" class="danger" onclick="stopLive('Session stopped by you.')" disabled>STOP LIVE</button></div><div class="metric-grid"><div class="metric"><small>SESSION TIMER</small><strong id="sessionTimer">00:00:00</strong></div><div class="metric"><small>CREDITS USED</small><strong id="sessionUsed">0</strong></div><div class="metric"><small>AVAILABLE CREDITS</small><strong id="sessionBalance">0</strong></div><div class="metric"><small>TIME LEFT</small><strong id="sessionTimeLeft">0 sec</strong></div></div><div id="liveMessage" class="status">Live is stopped.</div><p class="muted">Rate: 1 credit per 5 seconds. This is a browser preview timer only; it does not deduct account credits or run AI transformation.</p></div>
+<div class="pose-tools"><h3>Phase 1 · Body Tracking</h3><p class="muted">Free on-device tracking detects body landmarks and creates a person mask. Your camera frames are processed in this browser. This is not the AI appearance transformation.</p><div class="pose-buttons"><button type="button" id="poseStartButton" onclick="startBodyTracking()">Start Body Tracking</button><button type="button" class="secondary" id="poseStopButton" onclick="stopBodyTracking()" disabled>Stop Tracking</button></div><div id="poseStatus">Body tracking is stopped.</div></div>
+<div class="session-inline"><div class="live-actions"><button type="button" id="startLiveButton" onclick="startLive()">START LIVE</button><button type="button" id="stopLiveButton" class="danger" onclick="stopLive('Session stopped by you.')" disabled>STOP LIVE</button></div><div class="metric-grid"><div class="metric"><small>SESSION TIMER</small><strong id="sessionTimer">00:00:00</strong></div><div class="metric"><small>CREDITS USED</small><strong id="sessionUsed">0</strong></div><div class="metric"><small>AVAILABLE CREDITS</small><strong id="sessionBalance">0</strong></div><div class="metric"><small>TIME LEFT</small><strong id="sessionTimeLeft">0 sec</strong></div></div><div id="liveMessage" class="status">Live is stopped.</div><p class="muted">Rate: 1 credit per 5 seconds. Phase 1 provides body tracking and person segmentation only; realistic AI appearance transformation is not connected yet.</p></div>
 <div class="reference-inline"><h3>Reference Pictures</h3><p class="muted">Add photos and select one for your session.</p><input id="referencePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="addReferencePhotos()"><div id="photoGrid" class="photo-grid"></div><div id="photoMessage" class="status hidden"></div><p class="muted">JPG, PNG or WEBP; maximum 10 MB each. Photos are local previews; AI processing is not connected yet.</p></div>
 </div>
 </section>
@@ -152,7 +158,7 @@ small{color:var(--muted)}
 </section>
 <section id="aboutPage" class="app-page hidden"><h2 class="page-title">About RealStream</h2>
 <div class="panel"><h3>About the Platform</h3><p>RealStream is an AI video transformation platform for supported camera and reference-media workflows.</p></div>
-<div class="panel"><h3>Camera Studio</h3><p>Camera Studio provides front/rear camera preview, fullscreen preview and reference photo selection. Actual AI processing is not active until its secure processing service is connected.</p></div>
+<div class="panel"><h3>Camera Studio</h3><p>Camera Studio provides front/rear camera preview, fullscreen preview, reference photo selection, on-device body landmarks and person segmentation. Generative AI appearance transformation is not connected yet.</p></div>
 <div class="panel"><h3>Credit System and Usage</h3><div class="rule"><strong>1 credit = 5 seconds.</strong></div><div class="rule">500 credits = 41 minutes 40 seconds.</div><div class="rule">1,000 credits = 1 hour 23 minutes 20 seconds.</div><div class="rule">2,000 credits = 2 hours 46 minutes 40 seconds.</div><div class="rule">3,000 credits = 4 hours 10 minutes.</div><div class="rule">4,000 credits = 5 hours 33 minutes 20 seconds.</div><p>A session is intended to use the credits available in the account and ends when those credits are exhausted.</p></div>
 <div class="panel"><h3>Buying Credits and Payments</h3><p>Choose a package, transfer the exact displayed amount and submit genuine payment proof. Credits should only be granted after payment review and approval.</p></div>
 <div class="panel"><h3>Rules and Responsibilities</h3><ul><li>Use RealStream lawfully and only with media you own or have permission to use.</li><li>Do not impersonate, defraud, harass or harm anyone.</li><li>Respect other people's privacy and rights.</li><li>Keep your password private.</li><li>Do not manipulate payments, credits or platform security.</li><li>Follow the rules of connected social platforms.</li></ul></div>
@@ -173,6 +179,7 @@ const PACKAGE_DEFS=[
 ];
 let currentUser=null,currentProfile=null,packageCache=[],selectedPackage=null,cameraStream=null,cameraFacing="user";
 let referenceItems=[],selectedReferenceId=null,liveInterval=null,liveStartedAt=null,liveStartCredits=0,liveElapsed=0,liveLimitSeconds=5400,referenceDbPromise=null;
+let poseLandmarker=null,poseAnimationFrame=null,bodyTrackingActive=false,lastPoseFrameAt=0,poseVisionModule=null,poseMaskCanvas=null;
 function message(id,text){const el=document.getElementById(id);el.textContent=text;el.classList.remove("hidden")}
 function formatUsageTime(credits){let s=Math.max(0,Number(credits)||0)*5;let h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;if(h)return `${h} hour${h===1?"":"s"} ${m} min ${r} sec`;if(m)return `${m} min ${r} sec`;return `${r} seconds`}
 function formatClock(seconds){seconds=Math.max(0,Math.floor(seconds));let h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":")}
@@ -225,9 +232,62 @@ async function deleteReferencePhoto(id){if(!currentUser)return;const db=await op
 async function restoreReferencePhotos(){if(!currentUser||!window.indexedDB)return;try{const db=await openReferenceDB();const rows=await new Promise((resolve,reject)=>{const tx=db.transaction("photos","readonly"),req=tx.objectStore("photos").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});referenceItems.forEach(x=>{if(x.url)URL.revokeObjectURL(x.url)});referenceItems=rows.filter(x=>x.userId===currentUser.id).map(x=>({id:x.id,name:x.name,type:x.type,file:x.blob,url:URL.createObjectURL(x.blob)}));selectedReferenceId=referenceItems[0]?.id||null;renderReferencePhotos();if(referenceItems.length)message("photoMessage",referenceItems.length+" saved reference photo(s) restored.")}catch(e){message("photoMessage","Could not restore saved reference photos on this device: "+e.message)}}
 async function addReferencePhotos(){let files=[...referencePhotos.files];for(let f of files){if(!["image/jpeg","image/png","image/webp"].includes(f.type)){message("photoMessage","Only JPG, PNG or WEBP images are accepted.");continue}if(f.size>10*1024*1024){message("photoMessage","Each photo must be 10 MB or smaller.");continue}let id=currentUser.id+"-"+crypto.randomUUID(),item={id,name:f.name,type:f.type,file:f,url:URL.createObjectURL(f)};try{await saveReferencePhoto(item);referenceItems.push(item);if(!selectedReferenceId)selectedReferenceId=id}catch(e){URL.revokeObjectURL(item.url);message("photoMessage","Could not save this photo on this device: "+e.message)}}referencePhotos.value="";renderReferencePhotos();message("photoMessage",referenceItems.length+" reference photo(s) saved. They will remain until you remove them.")}
 function renderReferencePhotos(){photoGrid.innerHTML="";referenceItems.forEach(item=>{let wrap=document.createElement("div");wrap.className="photo-thumb"+(item.id===selectedReferenceId?" selected":"");let img=document.createElement("img");img.src=item.url;img.alt=item.name||"Reference photo";let choose=document.createElement("button");choose.className="choose-photo";choose.textContent=item.id===selectedReferenceId?"SELECTED":"USE THIS PHOTO";choose.onclick=()=>{selectedReferenceId=item.id;renderReferencePhotos()};let remove=document.createElement("button");remove.textContent="×";remove.setAttribute("aria-label","Remove photo");remove.onclick=async()=>{try{await deleteReferencePhoto(item.id)}catch(e){return message("photoMessage","Could not remove saved photo: "+e.message)}URL.revokeObjectURL(item.url);referenceItems=referenceItems.filter(x=>x.id!==item.id);if(selectedReferenceId===item.id)selectedReferenceId=referenceItems[0]?.id||null;renderReferencePhotos();message("photoMessage","Reference photo removed.")};wrap.append(img,choose,remove);photoGrid.append(wrap)})}
-async function startCamera(){if(!navigator.mediaDevices?.getUserMedia)return message("cameraMessage","Camera is unavailable. Open the HTTPS website in Safari.");try{if(cameraStream)stopCamera();cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});cameraVideo.srcObject=cameraStream;cameraPlaceholder.classList.add("hidden");message("cameraMessage","Camera is active.")}catch(e){message("cameraMessage","Camera could not start: "+e.message)}}
+async function startCamera(){if(!navigator.mediaDevices?.getUserMedia)return message("cameraMessage","Camera is unavailable. Open the HTTPS website in Safari.");try{if(cameraStream)stopCamera();cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});cameraVideo.srcObject=cameraStream;await cameraVideo.play();cameraPlaceholder.classList.add("hidden");message("cameraMessage","Camera is active. Starting on-device body tracking...");startBodyTracking()}catch(e){message("cameraMessage","Camera could not start: "+e.message)}}
+async function startBodyTracking(){
+ if(bodyTrackingActive)return;
+ if(!cameraStream||cameraVideo.readyState<2)return message("poseStatus","Enable the camera first, then start body tracking.");
+ const startButton=document.getElementById("poseStartButton"),stopButton=document.getElementById("poseStopButton");
+ startButton.disabled=true;message("poseStatus","Loading free on-device body model. First load may take a little time...");
+ try{
+  if(!poseVisionModule)poseVisionModule=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs");
+  const {FilesetResolver,PoseLandmarker}=poseVisionModule;
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm");
+  const model="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+  const options={baseOptions:{modelAssetPath:model,delegate:"GPU"},runningMode:"VIDEO",numPoses:1,outputSegmentationMasks:true,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
+  try{poseLandmarker=await PoseLandmarker.createFromOptions(vision,options)}catch(gpuError){options.baseOptions.delegate="CPU";poseLandmarker=await PoseLandmarker.createFromOptions(vision,options)}
+  bodyTrackingActive=true;lastPoseFrameAt=0;startButton.disabled=true;stopButton.disabled=false;
+  message("poseStatus","Body tracking is active. Stand far enough back for your full body to fit in the camera.");
+  runBodyTrackingFrame();
+ }catch(e){startButton.disabled=false;stopButton.disabled=true;message("poseStatus","Could not load body tracking: "+(e.message||"Check your internet connection and reload."))}
+}
+function runBodyTrackingFrame(){
+ if(!bodyTrackingActive||!poseLandmarker||!cameraStream)return;
+ poseAnimationFrame=requestAnimationFrame(runBodyTrackingFrame);
+ if(cameraVideo.readyState<2)return;
+ const now=performance.now();if(now-lastPoseFrameAt<100)return;lastPoseFrameAt=now;
+ try{
+  const result=poseLandmarker.detectForVideo(cameraVideo,now);
+  drawBodyTracking(result);
+  if(result.landmarks&&result.landmarks.length){const pts=result.landmarks[0];const visible=pts.filter(p=>(p.visibility??1)>0.5).length;const hasMask=!!(result.segmentationMasks&&result.segmentationMasks.length);message("poseStatus","Body tracking active · "+visible+" visible landmarks · "+(hasMask?"person segmentation active":"person mask unavailable"));}
+  else{clearPoseCanvas();message("poseStatus","No full body detected. Step back, improve lighting and keep your full body in view.")}
+ }catch(e){message("poseStatus","Tracking paused: "+(e.message||"Camera frame could not be processed."));}
+}
+function drawBodyTracking(result){
+ const canvas=document.getElementById("poseCanvas"),ctx=canvas.getContext("2d");
+ const w=cameraVideo.videoWidth||640,h=cameraVideo.videoHeight||480;
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ ctx.clearRect(0,0,w,h);
+ const mask=result.segmentationMasks&&result.segmentationMasks[0];
+ if(mask){
+  try{
+   const mw=mask.width,mh=mask.height,values=mask.getAsFloat32Array();
+   if(!poseMaskCanvas)poseMaskCanvas=document.createElement("canvas");
+   poseMaskCanvas.width=mw;poseMaskCanvas.height=mh;
+   const mctx=poseMaskCanvas.getContext("2d"),pixels=mctx.createImageData(mw,mh);
+   for(let i=0;i<values.length;i++){if(values[i]>0.55){let j=i*4;pixels.data[j]=34;pixels.data[j+1]=211;pixels.data[j+2]=238;pixels.data[j+3]=78}}
+   mctx.putImageData(pixels,0,0);ctx.drawImage(poseMaskCanvas,0,0,w,h);
+  }catch(e){/* Keep landmark tracking active if a device cannot render the optional mask. */}
+ }
+ const pose=result.landmarks&&result.landmarks[0];if(!pose)return;
+ const links=[[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[27,31],[24,26],[26,28],[28,30],[28,32]];
+ ctx.lineWidth=Math.max(2,w/300);ctx.strokeStyle="#22d3ee";ctx.fillStyle="#ffffff";ctx.lineCap="round";
+ for(const [a,b] of links){const p=pose[a],q=pose[b];if(!p||!q||(p.visibility??1)<0.35||(q.visibility??1)<0.35)continue;ctx.beginPath();ctx.moveTo(p.x*w,p.y*h);ctx.lineTo(q.x*w,q.y*h);ctx.stroke()}
+ for(const p of pose){if((p.visibility??1)<0.35)continue;ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(2,w/180),0,Math.PI*2);ctx.fill()}
+}
+function clearPoseCanvas(){const canvas=document.getElementById("poseCanvas");if(canvas){const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height)}}
+function stopBodyTracking(){bodyTrackingActive=false;if(poseAnimationFrame)cancelAnimationFrame(poseAnimationFrame);poseAnimationFrame=null;if(poseLandmarker){try{poseLandmarker.close()}catch(e){}poseLandmarker=null}clearPoseCanvas();const a=document.getElementById("poseStartButton"),b=document.getElementById("poseStopButton");if(a)a.disabled=false;if(b)b.disabled=true;const status=document.getElementById("poseStatus");if(status)status.textContent="Body tracking is stopped."}
 async function switchCamera(){cameraFacing=cameraFacing==="user"?"environment":"user";if(cameraStream)await startCamera();else message("cameraMessage","Selected "+(cameraFacing==="user"?"front":"rear")+" camera. Tap Enable Camera.")}
-function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}cameraVideo.srcObject=null;cameraPlaceholder.classList.remove("hidden");if(cameraBox.classList.contains("preview-fullscreen"))toggleCameraFullscreen();message("cameraMessage","Camera turned off.")}
+function stopCamera(){stopBodyTracking();if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}cameraVideo.srcObject=null;cameraPlaceholder.classList.remove("hidden");if(cameraBox.classList.contains("preview-fullscreen"))toggleCameraFullscreen();message("cameraMessage","Camera turned off.")}
 async function toggleCameraFullscreen(){
  const box=document.getElementById("cameraBox"),close=document.getElementById("fullscreenClose");
  const entering=!box.classList.contains("preview-fullscreen");
