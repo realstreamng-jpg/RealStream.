@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d19">
+<title>RealStream — AI Video Transformation</title>
+<style>
+:root {
+  --bg:#080d19;
+  --panel:#111a2b;
+  --blue:#3978ff;
+  --cyan:#28d9e8;
+  --text:#f4f7ff;
+  --muted:#9aa9c2;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;line-height:1.6
+}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 7%;border-bottom:1px solid #26334b;
+  position:sticky;top:0;background:#080d19ed;z-index:5
+}
+.logo{font-size:24px;font-weight:800;color:white}
+.logo span{color:var(--cyan)}
+nav a{color:#d5def0;text-decoration:none;margin-left:22px;font-size:14px}
+button,.btn{
+  background:linear-gradient(100deg,var(--blue),#6655ec);
+  color:white;border:0;border-radius:9px;padding:12px 19px;
+  font-weight:bold;cursor:pointer;text-decoration:none
+}
+button:hover,.btn:hover{opacity:.88}
+.hero{
+  padding:90px 7% 75px;text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,#17376a 0%,transparent 65%)
+}
+.tag{
+  display:inline-block;border:1px solid #315c94;
+  padding:7px 14px;border-radius:30px;color:var(--cyan);
+  font-size:12px;letter-spacing:1px
+}
+h1{font-size:clamp(38px,7vw,68px);line-height:1.1;margin:25px auto;max-width:850px}
+h1 span{color:var(--cyan)}
+.hero p{max-width:650px;margin:0 auto 28px;color:var(--muted);font-size:17px}
+section{padding:65px 7%}
+.section-title{text-align:center;margin-bottom:35px}
+.section-title h2{font-size:32px;margin-bottom:8px}
+.section-title p{color:var(--muted)}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px
+}
+.card{
+  background:var(--panel);border:1px solid #26334b;
+  border-radius:15px;padding:25px
+}
+.card h3{margin-top:8px}
+.card p{color:var(--muted);font-size:14px}
+.symbol{font-size:30px}
+.workspace{max-width:750px;margin:auto}
+label{display:block;margin:15px 0 7px;font-weight:bold}
+input,select{
+  width:100%;padding:13px;border-radius:8px;
+  border:1px solid #35445e;background:#0a1222;
+  color:white
+}
+input[type=file]{padding:10px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.action{width:100%;margin-top:22px}
+.status{
+  margin-top:15px;padding:12px;border-radius:8px;
+  background:#0a1222;color:var(--cyan);display:none;
+  overflow-wrap:anywhere
+}
+.auth-area{max-width:500px;margin:auto}
+.auth-area button{margin-top:12px}
+.small{font-size:13px;color:var(--muted)}
+footer{
+  border-top:1px solid #26334b;padding:30px 7%;
+  text-align:center;color:var(--muted)
+}
+footer a{color:var(--cyan);text-decoration:none}
+.hidden{display:none}
+@media(max-width:650px){
+  nav a{margin-left:9px;font-size:12px}
+  header{padding:15px 4%}
+  .logo{font-size:20px}
+  .hero{padding:65px 5%}
+  section{padding:50px 5%}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">REAL<span>STREAM</span></div>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#workspace">Transform</a>
+    <a href="#account">Account</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="tag">NEXT-GENERATION AI VIDEO TECHNOLOGY</div>
+  <h1>Transform Your Videos Into <span>Something Amazing.</span></h1>
+  <p>
+    RealStream is being built to help you transform video appearances
+    using reference images and advanced AI technology.
+  </p>
+  <a class="btn" href="#workspace">Get Started</a>
+</section>
+
+<section id="features">
+  <div class="section-title">
+    <h2>Explore RealStream</h2>
+    <p>Powerful features designed for your creative ideas.</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="symbol">🖼️</div>
+      <h3>Reference Images</h3>
+      <p>Upload an image to guide your video transformation.</p>
+    </div>
+    <div class="card">
+      <div class="symbol">🎬</div>
+      <h3>Video Transformation</h3>
+      <p>Prepare videos for AI-powered appearance transformation.</p>
+    </div>
+    <div class="card">
+      <div class="symbol">✨</div>
+      <h3>HD Quality</h3>
+      <p>Designed with high-quality video output in mind.</p>
+    </div>
+    <div class="card">
+      <div class="symbol">📱</div>
+      <h3>Social Connections</h3>
+      <p>Future support for compatible social platforms and devices.</p>
+    </div>
+  </div>
+</section>
+
+<section id="account">
+  <div class="section-title">
+    <h2>Your RealStream Account</h2>
+    <p>Create an account or log in to access your workspace.</p>
+  </div>
+  <div class="card auth-area">
+    <label>Username</label>
+    <input id="username" autocomplete="username" placeholder="Enter username">
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="At least 12 characters">
+    <div class="form-row">
+      <button onclick="registerUser()">Create Account</button>
+      <button onclick="loginUser()">Log In</button>
+    </div>
+    <div id="authStatus" class="status"></div>
+    <p class="small">Keep your password private. Never share it with anyone.</p>
+  </div>
+</section>
+
+<section id="workspace">
+  <div class="section-title">
+    <h2>Video Transformation Workspace</h2>
+    <p>Log in first, then upload your reference image and video.</p>
+  </div>
+  <div class="card workspace">
+    <div class="small" id="accountInfo">You are not logged in.</div>
+
+    <label>Reference Image</label>
+    <input id="referenceImage" type="file" accept="image/jpeg,image/png,image/webp">
+
+    <label>Driving Video</label>
+    <input id="drivingVideo" type="file" accept="video/mp4,video/quicktime,video/webm">
+
+    <label>Output Quality</label>
+    <select id="quality">
+      <option value="HD">HD</option>
+      <option value="Ultra-realistic HD">Ultra-realistic HD</option>
+    </select>
+
+    <button class="action" onclick="startTransformation()">Create Transformation Job</button>
+    <button class="action" onclick="checkCredits()" style="background:#263b60">Check Credits</button>
+    <div id="workStatus" class="status"></div>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="section-title">
+    <h2>RealStream Plans</h2>
+    <p>Five subscription levels are planned.</p>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Starter</h3><p>For getting started.</p></div>
+    <div class="card"><h3>Basic</h3><p>For everyday use.</p></div>
+    <div class="card"><h3>Standard</h3><p>For regular creators.</p></div>
+    <div class="card"><h3>Professional</h3><p>For advanced creators.</p></div>
+    <div class="card"><h3>Premium</h3><p>For maximum access.</p></div>
+  </div>
+  <p class="small" style="text-align:center;margin-top:20px">
+    Package prices, credits and durations will be configured by the owner.
+  </p>
+</section>
+
+<section>
+  <div class="section-title">
+    <h2>Need Help?</h2>
+    <p>Connect with the RealStream community.</p>
+    <a class="btn" href="https://t.me/+Diyu2nKzBlIyMzFk" target="_blank" rel="noopener">
+      Join Our Telegram
+    </a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="logo">REAL<span>STREAM</span></div>
+  <p>Creating new possibilities with AI video technology.</p>
+  <p>© 2026 RealStream. All rights reserved.</p>
+</footer>
+
+<script>
+let authToken = localStorage.getItem("realstream_token") || "";
+
+function showStatus(id, message) {
+  const box = document.getElementById(id);
+  box.style.display = "block";
+  box.textContent = message;
+}
+
+function credentials() {
+  return {
+    username: document.getElementById("username").value.trim(),
+    password: document.getElementById("password").value
+  };
+}
+
+async function api(url, options = {}) {
+  const headers = options.headers || {};
+  if (authToken) headers.Authorization = "Bearer " + authToken;
+  options.headers = headers;
+
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
+async function registerUser() {
+  const details = credentials();
+  try {
+    const data = await api("/register", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(details)
+    });
+    showStatus("authStatus", data.message + ". You can now log in.");
+  } catch (error) {
+    showStatus("authStatus", error.message);
+  }
+}
+
+async function loginUser() {
+  const details = credentials();
+  try {
+    const data = await api("/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(details)
+    });
+    authToken = data.token;
+    localStorage.setItem("realstream_token", authToken);
+    showStatus("authStatus", "Login successful!");
+    checkCredits();
+  } catch (error) {
+    showStatus("authStatus", error.message);
+  }
+}
+
+async function checkCredits() {
+  if (!authToken) {
+    showStatus("workStatus", "Please log in first.");
+    return;
+  }
+  try {
+    const data = await api("/credits");
+    document.getElementById("accountInfo").textContent =
+      "Logged in as " + data.username + " — " + data.credits + " credits available.";
+    showStatus("workStatus", "Available credits: " + data.credits);
+  } catch (error) {
+    showStatus("workStatus", error.message);
+  }
+}
+
+async function uploadFile(url, file) {
+  const form = new FormData();
+  form.append("file", file);
+  return api(url, {method:"POST", body:form});
+}
+
+async function startTransformation() {
+  if (!authToken) {
+    showStatus("workStatus", "Please log in first.");
+    return;
+  }
+
+  const image = document.getElementById("referenceImage").files[0];
+  const video = document.getElementById("drivingVideo").files[0];
+
+  if (!image || !video) {
+    showStatus("workStatus", "Please select both an image and a video.");
+    return;
+  }
+
+  showStatus("workStatus", "Uploading your files...");
+
+  try {
+    const imageData = await uploadFile("/upload/reference-image", image);
+    const videoData = await uploadFile("/upload/driving-video", video);
+
+    showStatus("workStatus", "Creating your transformation job...");
+
+    const job = await api("/transform/create", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        image_file:imageData.file,
+        video_file:videoData.file,
+        quality:document.getElementById("quality").value
+      })
+    });
+
+    showStatus("workStatus",
+      "Job created successfully. Job ID: " + job.job_id +
+      ". Current status: " + job.status +
+      ". Processing is not yet connected."
+    );
+  } catch (error) {
+    showStatus("workStatus", error.message);
+  }
+}
+
+if (authToken) checkCredits();
+</script>
+</body>
+</html>
