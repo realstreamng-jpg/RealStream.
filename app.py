@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, request, jsonify, g
+from flask import Flask, request, jsonify, g, render_template
 from uploads import save_upload
 from ai_engine import create_job, get_job
 
@@ -145,22 +145,10 @@ def file_too_large(error):
     return jsonify({"error": "Upload exceeds 105 MB"}), 413
 
 
+# REALSTREAM HOMEPAGE
 @app.route("/", methods=["GET"])
 def home():
-    return jsonify({
-        "name": "RealStream",
-        "status": "API online",
-        "quality": "Ultra-realistic HD",
-        "billing": "1 credit per 5 seconds",
-        "features": [
-            "Registration",
-            "Login",
-            "Credits",
-            "Image uploads",
-            "Video uploads",
-            "Transformation jobs"
-        ]
-    })
+    return render_template("index.html")
 
 
 @app.route("/register", methods=["POST"])
