@@ -1,620 +1,207 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080d19">
 <title>RealStream — AI Video Transformation</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#080d19;--panel:#111d30;--cyan:#22d3ee;--text:#edf7ff;--muted:#9aadc4;--line:#263a52}
+:root{--bg:#080d19;--panel:#111d30;--cyan:#22d3ee;--text:#edf7ff;--muted:#9aadc4;--line:#263a52;--green:#16a36a;--red:#ef6464}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080d19;z-index:10}
+header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080d19;z-index:30}
 .logo{font-size:21px;font-weight:900;color:var(--cyan)}
 .menu-button{width:46px;height:42px;margin:0;font-size:25px;background:#15263c;color:white}
-main{max-width:850px;margin:auto;padding:20px 15px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:19px;margin:15px 0}
+main{max-width:850px;margin:auto;padding:16px 13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:13px 0}
 .auth{max-width:430px;margin:25px auto}
-input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid var(--line);background:#0a1424;color:white;font-size:15px}
+input,select,button,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid var(--line);background:#0a1424;color:white;font-size:15px}
 button{background:var(--cyan);color:#06111c;border:0;font-weight:800;cursor:pointer}
 button.secondary{background:#20334b;color:white}
-button:disabled{opacity:.5;cursor:not-allowed}
+button.danger{background:#742c38;color:white}
+button:disabled{opacity:.45;cursor:not-allowed}
 .hidden{display:none!important}
-p{color:var(--muted);line-height:1.6}
+p{color:var(--muted);line-height:1.55}
 .muted{font-size:13px;color:var(--muted)}
-.status{padding:11px;border-radius:9px;background:#0a1424;color:var(--cyan);margin-top:10px;font-size:13px}
+.status{padding:11px;border-radius:9px;background:#0a1424;color:var(--cyan);margin-top:10px;font-size:13px;overflow-wrap:anywhere}
 .hero{text-align:center;padding:20px 5px}
 .hero h1{font-size:clamp(28px,6vw,43px)}
 .hero span{color:var(--cyan)}
-.card-wrap{display:flex;justify-content:center;margin:20px 0}
-.atm-card{width:min(100%,390px);aspect-ratio:1.586;border-radius:22px;padding:22px;background:linear-gradient(135deg,#102b49,#07546b 65%,#10243c);border:1px solid #39d8ed;box-shadow:0 15px 40px #0008;display:flex;flex-direction:column;justify-content:space-between}
+.card-wrap{display:flex;justify-content:center;margin:18px 0}
+.atm-card{width:min(100%,390px);aspect-ratio:1.586;border-radius:22px;padding:20px;background:linear-gradient(135deg,#102b49,#07546b 65%,#10243c);border:1px solid #39d8ed;box-shadow:0 15px 40px #0008;display:flex;flex-direction:column;justify-content:space-between}
 .card-top,.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.card-label{font-size:11px;letter-spacing:2px;color:#b8eff7}
-.card-credit{font-size:36px;font-weight:800;margin-top:8px}
+.card-label{font-size:10px;letter-spacing:2px;color:#b8eff7}
+.card-credit{font-size:35px;font-weight:800;margin-top:7px}
 .card-name{font-weight:bold;overflow-wrap:anywhere}
-.card-type{font-size:11px;color:#b8eff7}
-.menu-panel{position:fixed;z-index:20;top:66px;right:12px;width:min(300px,90vw);max-height:80vh;overflow:auto;background:#111d30;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 15px 40px #000b}
+.card-type{font-size:10px;color:#b8eff7}
+.menu-panel{position:fixed;z-index:40;top:66px;right:12px;width:min(300px,90vw);max-height:80vh;overflow:auto;background:#111d30;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 15px 40px #000b}
 .menu-panel button{background:#15263c;color:white;text-align:left;margin:4px 0}
-.menu-panel button.active{background:#07546b}
 .page-title{margin-top:8px}
-.package{padding:16px;border:1px solid var(--line);border-radius:13px;background:#0d192a;margin:10px 0}
-.package button{margin-bottom:0}
-.camera-box{background:#050a12;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:180px;display:flex;align-items:center;justify-content:center}
-video{width:100%;max-height:430px;object-fit:cover}
-.preview-image{display:block;max-width:100%;max-height:350px;object-fit:contain;margin:12px auto;border-radius:12px}
-.social-card{background:#0d192a;border:1px solid var(--line);border-radius:13px;padding:15px;margin:10px 0}
-.social-card button{margin-bottom:0}
-.rule{border-bottom:1px solid var(--line);padding:12px 0}
+.package,.admin-item{padding:14px;border:1px solid var(--line);border-radius:13px;background:#0d192a;margin:10px 0}
+.package button,.admin-item button{margin-bottom:0}
+.camera-box{background:#050a12;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:190px;display:flex;align-items:center;justify-content:center;position:relative}
+video{width:100%;max-height:430px;object-fit:contain;background:#050a12}
+.camera-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.camera-actions button{margin:0}
+.photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.photo-thumb{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#0a1424}
+.photo-thumb.selected{border-color:var(--cyan)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover}
+.photo-thumb button{position:absolute;right:3px;top:3px;width:25px;height:25px;padding:0;margin:0;border-radius:50%;background:#7d2634;color:white;font-size:14px}
+.photo-thumb .choose-photo{position:absolute;left:3px;right:3px;bottom:3px;width:calc(100% - 6px);padding:5px;margin:0;font-size:10px;background:#071321dd;color:white}
+.preview-fullscreen{position:fixed!important;inset:0!important;z-index:100!important;width:100vw!important;height:100dvh!important;max-height:none!important;border-radius:0!important;background:#000!important}
+.preview-fullscreen video{width:100%;height:100%;max-height:none;object-fit:contain}
+.fullscreen-close{position:absolute;right:12px;top:12px;width:auto;padding:10px 14px;z-index:2}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metric{background:#0b1728;border:1px solid var(--line);border-radius:12px;padding:13px}
+.metric strong{display:block;font-size:22px;color:var(--cyan);margin-top:5px}
+.rule{border-bottom:1px solid var(--line);padding:11px 0}
 .rule:last-child{border:0}
-footer{text-align:center;padding:25px;color:var(--muted);font-size:13px}
+.social-card{background:#0d192a;border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0}
+footer{text-align:center;padding:22px;color:var(--muted);font-size:13px}
 a{color:var(--cyan)}
+small{color:var(--muted)}
+@media(min-width:600px){.metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="logo">REALSTREAM</div>
-  <button id="menuButton" class="menu-button hidden" onclick="toggleMenu()" aria-label="Open menu">☰</button>
-</header>
-
+<header><div class="logo">REALSTREAM</div><button id="menuButton" class="menu-button hidden" onclick="toggleMenu()" aria-label="Open menu">☰</button></header>
 <div id="menuPanel" class="menu-panel hidden">
-  <button onclick="showPage('dashboardPage')">Dashboard</button>
-  <button onclick="showPage('cameraPage')">Camera Studio</button>
-  <button onclick="showPage('socialPage')">Connect Accounts</button>
-  <button onclick="showPage('creditsPage')">Buy Credits</button>
-  <button onclick="showPage('historyPage')">Payment History</button>
-  <button onclick="showPage('profilePage')">Profile & Settings</button>
-  <button onclick="showPage('aboutPage')">About RealStream</button>
-  <button onclick="logout()">Sign out</button>
+<button onclick="showPage('dashboardPage')">Dashboard</button>
+<button onclick="showPage('cameraPage')">Camera Studio</button>
+<button onclick="showPage('socialPage')">Connect Accounts</button>
+<button onclick="showPage('creditsPage')">Buy Credits</button>
+<button onclick="showPage('historyPage')">Payment History</button>
+<button id="adminMenuButton" class="hidden" onclick="showPage('adminPage')">Admin Dashboard</button>
+<button onclick="showPage('profilePage')">Profile & Settings</button>
+<button onclick="showPage('aboutPage')">About RealStream</button>
+<button onclick="logout()">Sign out</button>
 </div>
-
 <main>
-<section class="hero" id="home">
-  <div class="logo">AI VIDEO TRANSFORMATION</div>
-  <h1>Transform your video.<br><span>Experience RealStream.</span></h1>
-  <p>Your video transformation workspace.</p>
-</section>
-
+<section class="hero" id="home"><div class="logo">AI VIDEO TRANSFORMATION</div><h1>Transform your video.<br><span>Experience RealStream.</span></h1><p>Your video transformation workspace.</p></section>
 <section class="panel auth" id="account">
-  <h2 id="authTitle">Create your account</h2>
-  <p id="authDescription">Register with your email address.</p>
-  <div id="registerFields">
-    <input id="regUsername" placeholder="Choose a username" maxlength="40">
-    <input id="regEmail" type="email" placeholder="Email address">
-    <input id="regPassword" type="password" placeholder="Password — at least 5 characters">
-    <button id="registerButton" onclick="register()">Create account</button>
-  </div>
-  <div id="loginFields" class="hidden">
-    <input id="loginEmail" type="email" placeholder="Email address">
-    <input id="loginPassword" type="password" placeholder="Password">
-    <button id="loginButton" onclick="login()">Sign in</button>
-  </div>
-  <button class="secondary" id="switchButton" onclick="switchAuth()">Already registered? Sign in</button>
-  <div id="authMessage" class="status hidden"></div>
+<h2 id="authTitle">Create your account</h2><p id="authDescription">Register with your email address.</p>
+<div id="registerFields"><input id="regUsername" placeholder="Choose a username" maxlength="40"><input id="regEmail" type="email" placeholder="Email address"><input id="regPassword" type="password" placeholder="Password — at least 5 characters"><button id="registerButton" onclick="register()">Create account</button></div>
+<div id="loginFields" class="hidden"><input id="loginEmail" type="email" placeholder="Email address"><input id="loginPassword" type="password" placeholder="Password"><button id="loginButton" onclick="login()">Sign in</button></div>
+<button class="secondary" id="switchButton" onclick="switchAuth()">Already registered? Sign in</button><div id="authMessage" class="status hidden"></div>
 </section>
-
 <section id="dashboard" class="hidden">
-
 <section id="dashboardPage" class="app-page">
-  <div style="text-align:center">
-    <h2 id="dashboardHeading">Your Dashboard</h2>
-    <p>Your account at a glance.</p>
-  </div>
-  <div class="card-wrap">
-    <div class="atm-card">
-      <div class="card-top">
-        <div class="card-label">REALSTREAM</div>
-        <div class="card-type" id="cardRole">CUSTOMER</div>
-      </div>
-      <div>
-        <div class="card-label">AVAILABLE CREDITS</div>
-        <div class="card-credit" id="cardCredits">0</div>
-      </div>
-      <div class="card-bottom">
-        <div>
-          <div class="card-label">ACCOUNT HOLDER</div>
-          <div class="card-name" id="cardUsername">Customer</div>
-        </div>
-        <div class="card-type">ACTIVE ACCOUNT</div>
-      </div>
-    </div>
-  </div>
-  <div class="panel">
-    <h3>Welcome to RealStream</h3>
-    <p>Use the menu to access your camera, upload reference photos, connect accounts and manage your credits.</p>
-    <button onclick="showPage('cameraPage')">Open Camera Studio</button>
-    <button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button>
-  </div>
-  <div id="adminArea" class="panel hidden">
-    <h3>Owner Administration</h3>
-    <p>Welcome, owner.</p>
-    <p>Registered customers: <strong id="adminUserCount">Not connected yet</strong></p>
-    <p class="muted">Secure package editing, payment review and credit management still need to be connected to the admin backend.</p>
-  </div>
+<div style="text-align:center"><h2 id="dashboardHeading">Your Dashboard</h2><p>Your account at a glance.</p></div>
+<div class="card-wrap"><div class="atm-card">
+<div class="card-top"><div class="card-label">REALSTREAM</div><div class="card-type" id="cardRole">CUSTOMER</div></div>
+<div><div class="card-label">AVAILABLE CREDITS</div><div class="card-credit" id="cardCredits">0</div></div>
+<div class="card-bottom"><div><div class="card-label">ACCOUNT HOLDER</div><div class="card-name" id="cardUsername">Customer</div></div><div class="card-type">ACTIVE ACCOUNT</div></div>
+</div></div>
+<div class="panel"><h3>Welcome to RealStream</h3><p>Open Camera Studio to preview your camera, choose reference pictures and start a timed session.</p><button onclick="showPage('cameraPage')">Open Camera Studio</button><button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button></div>
 </section>
-
 <section id="cameraPage" class="app-page hidden">
-  <h2 class="page-title">Camera Studio</h2>
-  <p>Use your camera or upload a reference photo for your transformation workflow.</p>
-
-  <div class="panel">
-    <h3>Live Camera</h3>
-    <div class="camera-box">
-      <video id="cameraVideo" autoplay playsinline muted></video>
-      <span id="cameraPlaceholder" class="muted">Camera is not active.</span>
-    </div>
-    <button onclick="startCamera()">Enable Camera</button>
-    <button class="secondary" onclick="switchCamera()">Switch Front / Rear Camera</button>
-    <button class="secondary" onclick="stopCamera()">Turn Camera Off</button>
-    <div id="cameraMessage" class="status hidden"></div>
-    <p class="muted">Your browser will ask permission before the camera starts. Camera access requires HTTPS.</p>
-  </div>
-
-  <div class="panel">
-    <h3>Upload Reference Photo</h3>
-    <p>Select a photo to use as the visual reference for your transformation.</p>
-    <input id="referencePhoto" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewReferencePhoto()">
-    <img id="referencePreview" class="preview-image hidden" alt="Reference photo preview">
-    <button class="secondary" onclick="removeReferencePhoto()">Remove Reference Photo</button>
-    <div id="photoMessage" class="status hidden"></div>
-    <p class="muted">Supported formats: JPG, PNG and WEBP. Maximum size: 10 MB.</p>
-  </div>
-
-  <div class="panel">
-    <h3>Transformation Workspace</h3>
-    <p>Your camera and reference photo are preparation tools. Actual AI transformation processing will be activated when the secure processing service is connected.</p>
-    <button disabled>Start Transformation — Coming Soon</button>
-  </div>
+<h2 class="page-title">Camera Studio</h2><p>Start a timed live session using your camera and selected reference photo.</p>
+<div class="panel">
+<h3>Live Camera</h3>
+<div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay playsinline muted></video><span id="cameraPlaceholder" class="muted">Camera is not active.</span><button id="fullscreenClose" class="fullscreen-close hidden" onclick="toggleCameraFullscreen()">Close full screen ✕</button></div>
+<div class="camera-actions"><button onclick="startCamera()">Enable Camera</button><button class="secondary" onclick="switchCamera()">Front / Rear</button><button class="secondary" onclick="toggleCameraFullscreen()">Expand Camera ⛶</button><button class="secondary" onclick="stopCamera()">Turn Camera Off</button></div>
+<div id="cameraMessage" class="status hidden"></div><p class="muted">Camera permission is requested by your browser. HTTPS is required.</p>
+</div>
+<div class="panel">
+<h3>Reference Pictures</h3><p>Add several reference photos. Tap a thumbnail to select the one to use for the session.</p>
+<input id="referencePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="addReferencePhotos()">
+<div id="photoGrid" class="photo-grid"></div><div id="photoMessage" class="status hidden"></div><p class="muted">JPG, PNG or WEBP; maximum 10 MB per photo. Photos are previewed on this device and are not uploaded to an AI processor yet.</p>
+</div>
+<div class="panel">
+<h3>Live Session</h3>
+<div class="metric-grid">
+<div class="metric"><small>SESSION TIMER</small><strong id="sessionTimer">00:00:00</strong></div>
+<div class="metric"><small>SESSION CREDITS USED</small><strong id="sessionUsed">0</strong></div>
+<div class="metric"><small>AVAILABLE CREDITS</small><strong id="sessionBalance">0</strong></div>
+<div class="metric"><small>ESTIMATED TIME LEFT</small><strong id="sessionTimeLeft">0 sec</strong></div>
+</div>
+<p class="muted">Rate: 1 credit per 5 seconds. The timer and on-screen estimate run while Live is active. This browser-only meter is a preview; secure account deductions and AI transformation require the backend processing service.</p>
+<button id="startLiveButton" onclick="startLive()">START LIVE</button><button id="stopLiveButton" class="danger" onclick="stopLive('Session stopped by you.')" disabled>STOP LIVE</button>
+<div id="liveMessage" class="status">Live is stopped.</div>
+</div>
 </section>
-
-<section id="socialPage" class="app-page hidden">
-  <h2 class="page-title">Connect Accounts</h2>
-  <p>Each platform has its own connection section.</p>
-  <div class="social-card"><h3>TikTok</h3><p>Official TikTok authorization is required.</p><button onclick="connectionNotice('TikTok')">Connect TikTok</button></div>
-  <div class="social-card"><h3>Instagram</h3><p>Official Meta authorization is required.</p><button onclick="connectionNotice('Instagram')">Connect Instagram</button></div>
-  <div class="social-card"><h3>Facebook</h3><p>Official Meta authorization is required.</p><button onclick="connectionNotice('Facebook')">Connect Facebook</button></div>
-  <div class="social-card"><h3>WhatsApp</h3><p>WhatsApp Business supported authorization is required.</p><button onclick="connectionNotice('WhatsApp')">Connect WhatsApp</button></div>
-  <div class="social-card"><h3>Twitch</h3><p>Official Twitch authorization is required.</p><button onclick="connectionNotice('Twitch')">Connect Twitch</button></div>
-  <div id="socialMessage" class="status hidden"></div>
+<section id="socialPage" class="app-page hidden"><h2 class="page-title">Connect Accounts</h2><p>Official authorization must be configured for each platform.</p>
+<div class="social-card"><h3>TikTok</h3><p>Official TikTok authorization required.</p><button onclick="connectionNotice('TikTok')">Connect TikTok</button></div>
+<div class="social-card"><h3>Instagram</h3><p>Official Meta authorization required.</p><button onclick="connectionNotice('Instagram')">Connect Instagram</button></div>
+<div class="social-card"><h3>Facebook</h3><p>Official Meta authorization required.</p><button onclick="connectionNotice('Facebook')">Connect Facebook</button></div>
+<div class="social-card"><h3>WhatsApp</h3><p>WhatsApp Business authorization required.</p><button onclick="connectionNotice('WhatsApp')">Connect WhatsApp</button></div>
+<div class="social-card"><h3>Twitch</h3><p>Official Twitch authorization required.</p><button onclick="connectionNotice('Twitch')">Connect Twitch</button></div><div id="socialMessage" class="status hidden"></div>
 </section>
-
-<section id="creditsPage" class="app-page hidden">
-  <h2 class="page-title">Buy Credits</h2>
-  <p>Choose the credit package you want to purchase.</p>
-  <p class="muted">Package prices and credit amounts will be configured by the owner.</p>
-  <div id="packagesList">Loading packages...</div>
-
-  <div id="purchaseDetails" class="panel hidden">
-    <h3 id="selectedPackageName">Selected Package</h3>
-    <p>Price: <strong id="selectedPackagePrice"></strong></p>
-    <p>Credits: <strong id="selectedPackageCredits"></strong></p>
-    <p>Usage time: <strong id="selectedPackageTime"></strong></p>
-
-    <div class="panel">
-      <h3>Bank Transfer Details</h3>
-      <p>Bank: <strong>MoniPoint</strong></p>
-      <p>Account name: <strong>Kelechi Chukwu</strong></p>
-      <p>Account number:</p>
-      <h2 id="bankAccountNumber">9136540119</h2>
-      <button class="secondary" onclick="copyAccountNumber()">Copy Account Number</button>
-    </div>
-
-    <h3>Submit Payment Proof</h3>
-    <p class="muted">Transfer the exact package amount, then upload your receipt.</p>
-    <input id="paymentAmount" type="number" min="1" placeholder="Amount transferred">
-    <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp">
-    <button id="paymentButton" onclick="submitPayment()">Submit Payment Proof</button>
-    <div id="paymentMessage" class="status hidden"></div>
-  </div>
+<section id="creditsPage" class="app-page hidden"><h2 class="page-title">Buy Credits</h2><p>Choose one of the five packages.</p><div id="packagesList">Loading packages...</div>
+<div id="purchaseDetails" class="panel hidden"><h3 id="selectedPackageName">Selected Package</h3><p>Price: <strong id="selectedPackagePrice"></strong></p><p>Credits: <strong id="selectedPackageCredits"></strong></p><p>Usage time: <strong id="selectedPackageTime"></strong></p>
+<div class="panel"><h3>Bank Transfer Details</h3><p>Bank: <strong>MoniPoint</strong></p><p>Account name: <strong>Kelechi Chukwu</strong></p><p>Account number:</p><h2>9136540119</h2><button class="secondary" onclick="copyAccountNumber()">Copy Account Number</button></div>
+<h3>Submit Payment Proof</h3><p class="muted">Transfer the exact package amount, then upload your receipt.</p><input id="paymentAmount" type="number" min="1" placeholder="Amount transferred"><input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp"><button id="paymentButton" onclick="submitPayment()">Submit Payment Proof</button><div id="paymentMessage" class="status hidden"></div></div>
 </section>
-
-<section id="historyPage" class="app-page hidden">
-  <h2 class="page-title">Payment History</h2>
-  <p>Your submitted payment requests.</p>
-  <button onclick="loadPaymentHistory()">Refresh Payment History</button>
-  <div id="paymentHistory">Select refresh to load your payment requests.</div>
+<section id="historyPage" class="app-page hidden"><h2 class="page-title">Payment History</h2><button onclick="loadPaymentHistory()">Refresh Payment History</button><div id="paymentHistory">Select refresh to load requests.</div></section>
+<section id="profilePage" class="app-page hidden"><h2 class="page-title">Profile & Settings</h2><div class="panel"><p>Email: <strong id="accountEmail"></strong></p><p>Username: <strong id="accountUsername"></strong></p><p>Account type: <strong id="accountRole"></strong></p><button class="secondary" onclick="logout()">Sign Out</button></div></section>
+<section id="adminPage" class="app-page hidden">
+<h2 class="page-title">Owner Admin Dashboard</h2><p>Compact administration panel. Admin actions require matching Supabase owner-only database policies before they can succeed.</p>
+<div class="card-wrap"><div class="atm-card"><div class="card-top"><div class="card-label">REALSTREAM ADMIN</div><div class="card-type">OWNER ONLY</div></div><div><div class="card-label">REGISTERED USERS</div><div class="card-credit" id="adminUserCount">—</div></div><div class="card-bottom"><div><div class="card-label">PENDING PAYMENTS</div><div class="card-name" id="adminPendingCount">—</div></div><div class="card-type">CONTROL CENTRE</div></div></div></div>
+<div class="metric-grid"><div class="metric"><small>ACTIVE PACKAGES</small><strong id="adminPackageCount">5</strong></div><div class="metric"><small>TRANSFORMATIONS</small><strong id="adminTransformCount">—</strong></div></div>
+<div class="panel"><h3>Credit Packages</h3><p>Edit package credits and prices. Five package names are fixed in this panel.</p><div id="adminPackages">Loading...</div><button onclick="loadAdminDashboard()" class="secondary">Refresh Admin Data</button></div>
+<div class="panel"><h3>Payment Requests</h3><p>Review customer requests. Approving or rejecting requires owner-only database permissions.</p><div id="adminPayments">Loading...</div></div>
+<div class="panel"><h3>Customer Accounts</h3><div id="adminCustomers">Loading...</div></div>
+<div id="adminMessage" class="status hidden"></div>
 </section>
-
-<section id="profilePage" class="app-page hidden">
-  <h2 class="page-title">Profile & Settings</h2>
-  <div class="panel">
-    <p>Email: <strong id="accountEmail"></strong></p>
-    <p>Username: <strong id="accountUsername"></strong></p>
-    <p>Account type: <strong id="accountRole"></strong></p>
-    <button class="secondary" onclick="logout()">Sign Out</button>
-  </div>
+<section id="aboutPage" class="app-page hidden"><h2 class="page-title">About RealStream</h2>
+<div class="panel"><h3>About the Platform</h3><p>RealStream is an AI video transformation platform for supported camera and reference-media workflows.</p></div>
+<div class="panel"><h3>Camera Studio</h3><p>Camera Studio provides front/rear camera preview, fullscreen preview and reference photo selection. Actual AI processing is not active until its secure processing service is connected.</p></div>
+<div class="panel"><h3>Credit System and Usage</h3><div class="rule"><strong>1 credit = 5 seconds.</strong></div><div class="rule">500 credits = 41 minutes 40 seconds.</div><div class="rule">1,000 credits = 1 hour 23 minutes 20 seconds.</div><div class="rule">2,000 credits = 2 hours 46 minutes 40 seconds.</div><div class="rule">3,000 credits = 4 hours 10 minutes.</div><div class="rule">4,000 credits = 5 hours 33 minutes 20 seconds.</div><p>A session is intended to use the credits available in the account and ends when those credits are exhausted.</p></div>
+<div class="panel"><h3>Buying Credits and Payments</h3><p>Choose a package, transfer the exact displayed amount and submit genuine payment proof. Credits should only be granted after payment review and approval.</p></div>
+<div class="panel"><h3>Rules and Responsibilities</h3><ul><li>Use RealStream lawfully and only with media you own or have permission to use.</li><li>Do not impersonate, defraud, harass or harm anyone.</li><li>Respect other people's privacy and rights.</li><li>Keep your password private.</li><li>Do not manipulate payments, credits or platform security.</li><li>Follow the rules of connected social platforms.</li></ul></div>
+<div class="panel"><h3>Social Connections</h3><p>Social connections use official platform authorization and supported APIs only. Availability depends on each platform's permissions and policies.</p></div>
+<div class="panel"><h3>Support</h3><p>Email: <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a></p><p>Telegram: <a href="https://t.me/+Diyu2nKzBlIyMzFk">RealStream Community</a></p></div>
+<p class="muted">These are initial platform rules and explanations, not a lawyer-reviewed legal agreement.</p>
 </section>
-
-<section id="aboutPage" class="app-page hidden">
-  <h2 class="page-title">About RealStream</h2>
-  <p>Everything you need to understand about using RealStream.</p>
-
-  <div class="panel">
-    <h3>1. About the Platform</h3>
-    <p>RealStream is an AI video transformation platform designed to help users prepare and create video transformation workflows using reference photos, video and supported camera features.</p>
-  </div>
-
-  <div class="panel">
-    <h3>2. How Camera Studio Works</h3>
-    <p>Camera Studio allows you to request camera permission, preview your front or rear camera and upload a reference photo. You must grant browser permission before camera access can work.</p>
-  </div>
-
-  <div class="panel">
-    <h3>3. Credit System and Usage Time</h3>
-    <p>RealStream uses credits to measure transformation usage.</p>
-    <div class="rule"><strong>1 credit = 5 seconds.</strong></div>
-    <div class="rule">500 credits = 41 minutes 40 seconds.</div>
-    <div class="rule">1,000 credits = 1 hour 23 minutes 20 seconds.</div>
-    <div class="rule">2,000 credits = 2 hours 46 minutes 40 seconds.</div>
-    <p>Credits are deducted according to active usage. There is no separate 8-minute session limit. A session ends when the available credits are exhausted.</p>
-  </div>
-
-  <div class="panel">
-    <h3>4. Buying Credits</h3>
-    <p>Choose one of the available packages. The price, credits and usage time will be displayed when the owner configures the package. Follow the payment instructions and submit your receipt for review.</p>
-    <p>Credits are not added until the payment has been reviewed and approved.</p>
-  </div>
-
-  <div class="panel">
-    <h3>5. Payment Rules</h3>
-    <p>Customers should transfer the exact amount shown for their selected package and upload genuine payment proof. Submitting a receipt does not mean that payment has already been approved.</p>
-  </div>
-
-  <div class="panel">
-    <h3>6. Social Account Connections</h3>
-    <p>Social connections must use official platform authorization and supported APIs. Availability depends on each platform's permissions, technical requirements and policies. Never give your social account password to another person.</p>
-  </div>
-
-  <div class="panel">
-    <h3>7. Rules and Responsibilities</h3>
-    <ul>
-      <li>Use RealStream only for lawful and authorized purposes.</li>
-      <li>Only upload photos and videos you own or have permission to use.</li>
-      <li>Do not use the platform to impersonate, defraud, harass or harm anyone.</li>
-      <li>Respect the privacy and rights of other people.</li>
-      <li>Keep your account password private.</li>
-      <li>Do not attempt to manipulate credits, payments or platform security.</li>
-      <li>Follow the rules of any connected social platform.</li>
-    </ul>
-  </div>
-
-  <div class="panel">
-    <h3>8. Privacy and Security</h3>
-    <p>Account and payment information is used to operate the service. Do not upload sensitive personal information unnecessarily. Camera access is requested through your browser and can be stopped by turning off the camera or changing browser permissions.</p>
-  </div>
-
-  <div class="panel">
-    <h3>9. Support</h3>
-    <p>For questions or assistance, contact RealStream support:</p>
-    <p>Email: <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a></p>
-    <p>Telegram: <a href="https://t.me/+Diyu2nKzBlIyMzFk">RealStream Community</a></p>
-  </div>
-
-  <p class="muted">These are the initial platform explanations and usage rules. Additional official terms and privacy details should be reviewed and finalized before public commercial launch.</p>
-</section>
-
 </section>
 </main>
-
-<footer>
-  <p>RealStream Help Centre: <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a></p>
-  <p><a href="https://t.me/+Diyu2nKzBlIyMzFk">Join our Telegram community</a></p>
-  <p>© 2026 RealStream</p>
-</footer>
-
+<footer><p>RealStream Help Centre: <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a></p><p><a href="https://t.me/+Diyu2nKzBlIyMzFk">Join our Telegram community</a></p><p>© 2026 RealStream</p></footer>
 <script>
-const SUPABASE_URL = "https://mdrpxhbwffsaikaunwyq.supabase.co";
-const SUPABASE_KEY = "sb_publishable__pNBYT_D_PKSgqjHZGMRHA_Ch9bZEs7";
-const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let currentUser = null;
-let currentProfile = null;
-let packageCache = [];
-let selectedPackage = null;
-let cameraStream = null;
-let cameraFacing = "user";
-
-const defaultPackages = [
-  {id:"starter",name:"Starter",price:0,credits:0,duration_days:0},
-  {id:"basic",name:"Basic",price:0,credits:0,duration_days:0},
-  {id:"standard",name:"Standard",price:0,credits:0,duration_days:0},
-  {id:"professional",name:"Professional",price:0,credits:0,duration_days:0},
-  {id:"premium",name:"Premium",price:0,credits:0,duration_days:0}
+const SUPABASE_URL="https://mdrpxhbwffsaikaunwyq.supabase.co";
+const SUPABASE_KEY="sb_publishable__pNBYT_D_PKSgqjHZGMRHA_Ch9bZEs7";
+const OWNER_EMAIL="realstream.ng@gmail.com";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const PACKAGE_DEFS=[
+{name:"Starter",credits:500},{name:"Basic",credits:1000},{name:"Standard",credits:2000},{name:"Professional",credits:3000},{name:"Premium",credits:4000}
 ];
-
-function message(id,text) {
-  const el=document.getElementById(id);
-  el.textContent=text;
-  el.classList.remove("hidden");
-}
-
-function formatUsageTime(credits) {
-  const seconds=Math.max(0,Number(credits)||0)*5;
-  const hours=Math.floor(seconds/3600);
-  const minutes=Math.floor((seconds%3600)/60);
-  const remaining=seconds%60;
-  if(hours) return hours+" hour"+(hours===1?"":"s")+" "+minutes+" min "+remaining+" sec";
-  if(minutes) return minutes+" min "+remaining+" sec";
-  return remaining+" seconds";
-}
-
-function toggleMenu() {
-  document.getElementById("menuPanel").classList.toggle("hidden");
-}
-
-function showPage(pageId) {
-  document.querySelectorAll(".app-page").forEach(page=>page.classList.add("hidden"));
-  document.getElementById(pageId).classList.remove("hidden");
-  document.getElementById("menuPanel").classList.add("hidden");
-  if(pageId==="creditsPage") loadPackages();
-  if(pageId==="historyPage") loadPaymentHistory();
-}
-
-function connectionNotice(platform) {
-  message("socialMessage",platform+" connection is not activated yet. Official authorization must be configured first.");
-}
-
-function switchAuth() {
-  const registering=!document.getElementById("registerFields").classList.contains("hidden");
-  document.getElementById("registerFields").classList.toggle("hidden");
-  document.getElementById("loginFields").classList.toggle("hidden");
-  document.getElementById("authTitle").textContent=registering?"Sign in":"Create your account";
-  document.getElementById("authDescription").textContent=registering?"Sign in with your email address.":"Register with your email address.";
-  document.getElementById("switchButton").textContent=registering?"New here? Create an account":"Already registered? Sign in";
-  document.getElementById("authMessage").classList.add("hidden");
-}
-
-async function register() {
-  const username=document.getElementById("regUsername").value.trim();
-  const email=document.getElementById("regEmail").value.trim();
-  const password=document.getElementById("regPassword").value;
-  if(username.length<3||username.length>40) return message("authMessage","Username must be 3–40 characters.");
-  if(password.length<5) return message("authMessage","Password must contain at least 5 characters.");
-  if(!email) return message("authMessage","Enter your email address.");
-  const button=document.getElementById("registerButton");
-  button.disabled=true;
-  const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});
-  button.disabled=false;
-  if(error) return message("authMessage",error.message);
-  if(!data.session) return message("authMessage","Account created, but no login session was returned. Check Supabase email confirmation settings.");
-  currentUser=data.user;
-  await loadDashboard();
-}
-
-async function login() {
-  const email=document.getElementById("loginEmail").value.trim();
-  const password=document.getElementById("loginPassword").value;
-  const button=document.getElementById("loginButton");
-  button.disabled=true;
-  const {data,error}=await client.auth.signInWithPassword({email,password});
-  button.disabled=false;
-  if(error) return message("authMessage",error.message);
-  currentUser=data.user;
-  await loadDashboard();
-}
-
-async function loadDashboard() {
-  if(!currentUser) return;
-  const {data:profile,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();
-  if(error||!profile) return message("authMessage","Your account profile is not ready. Refresh and try again.");
-  currentProfile=profile;
-  document.getElementById("account").classList.add("hidden");
-  document.getElementById("home").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  document.getElementById("menuButton").classList.remove("hidden");
-  document.getElementById("cardUsername").textContent=profile.username||"Customer";
-  document.getElementById("cardCredits").textContent=profile.credits;
-  document.getElementById("cardRole").textContent=profile.role.toUpperCase();
-  document.getElementById("accountEmail").textContent=currentUser.email;
-  document.getElementById("accountUsername").textContent=profile.username||"";
-  document.getElementById("accountRole").textContent=profile.role;
-  document.getElementById("dashboardHeading").textContent=profile.role==="admin"?"Owner Dashboard":"Customer Dashboard";
-  document.getElementById("adminArea").classList.toggle("hidden",profile.role!=="admin");
-  if(profile.role==="admin") loadAdminCount();
-  showPage("dashboardPage");
-}
-
-async function loadPackages() {
-  const list=document.getElementById("packagesList");
-  list.textContent="Loading packages...";
-  const {data,error}=await client.from("packages").select("id,name,price,credits,duration_days").eq("active",true).order("id");
-  packageCache=(!error&&data&&data.length)?data:defaultPackages;
-  list.innerHTML="";
-  packageCache.forEach(pkg=>{
-    const item=document.createElement("div");
-    item.className="package";
-    const title=document.createElement("h3");
-    title.textContent=pkg.name;
-    const price=document.createElement("p");
-    price.textContent="Price: ₦"+Number(pkg.price||0).toLocaleString();
-    const credits=document.createElement("p");
-    credits.textContent="Credits: "+Number(pkg.credits||0);
-    const time=document.createElement("p");
-    time.textContent="Usage time: "+formatUsageTime(pkg.credits);
-    const choose=document.createElement("button");
-    choose.textContent="Choose "+pkg.name;
-    choose.disabled=Number(pkg.price||0)<=0||Number(pkg.credits||0)<=0;
-    choose.onclick=()=>selectPackage(pkg.id);
-    item.append(title,price,credits,time,choose);
-    list.appendChild(item);
-  });
-  if(error) {
-    const note=document.createElement("p");
-    note.className="muted";
-    note.textContent="Showing starter package placeholders. The owner can configure real packages when the admin package editor is connected.";
-    list.appendChild(note);
-  }
-}
-
-function selectPackage(id) {
-  selectedPackage=packageCache.find(pkg=>String(pkg.id)===String(id));
-  if(!selectedPackage) return;
-  if(Number(selectedPackage.price)<=0||Number(selectedPackage.credits)<=0) {
-    return alert("This package has not been configured by the owner yet.");
-  }
-  document.getElementById("selectedPackageName").textContent=selectedPackage.name;
-  document.getElementById("selectedPackagePrice").textContent="₦"+Number(selectedPackage.price).toLocaleString();
-  document.getElementById("selectedPackageCredits").textContent=selectedPackage.credits;
-  document.getElementById("selectedPackageTime").textContent=formatUsageTime(selectedPackage.credits);
-  document.getElementById("paymentAmount").value=selectedPackage.price;
-  document.getElementById("paymentReceipt").value="";
-  document.getElementById("paymentMessage").classList.add("hidden");
-  document.getElementById("purchaseDetails").classList.remove("hidden");
-  document.getElementById("purchaseDetails").scrollIntoView({behavior:"smooth",block:"start"});
-}
-
-async function copyAccountNumber() {
-  try {
-    await navigator.clipboard.writeText("9136540119");
-    message("paymentMessage","Account number copied.");
-  } catch {
-    message("paymentMessage","Please copy the account number manually.");
-  }
-}
-
-async function submitPayment() {
-  if(!selectedPackage) return message("paymentMessage","Choose a package first.");
-  const amount=Number(document.getElementById("paymentAmount").value);
-  const file=document.getElementById("paymentReceipt").files[0];
-  if(amount!==Number(selectedPackage.price)) return message("paymentMessage","Enter the exact package price.");
-  if(!file) return message("paymentMessage","Please select your payment receipt.");
-  if(file.size>8*1024*1024) return message("paymentMessage","Receipt must be smaller than 8 MB.");
-  const extension=file.name.split(".").pop().toLowerCase();
-  if(!["jpg","jpeg","png","webp"].includes(extension)) return message("paymentMessage","Use JPG, PNG or WEBP.");
-  const button=document.getElementById("paymentButton");
-  button.disabled=true;
-  try {
-    const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
-    const {error:uploadError}=await client.storage.from("payment-receipts").upload(path,file,{contentType:file.type});
-    if(uploadError) throw uploadError;
-    const {error}=await client.from("payment_requests").insert({
-      user_id:currentUser.id,
-      package_id:typeof selectedPackage.id==="number"?selectedPackage.id:null,
-      package_name:selectedPackage.name,
-      amount,
-      receipt_path:path
-    });
-    if(error) throw error;
-    message("paymentMessage","Payment proof submitted. Your request is waiting for admin review.");
-    document.getElementById("paymentReceipt").value="";
-  } catch(error) {
-    message("paymentMessage",error.message||"Payment submission failed.");
-  } finally {
-    button.disabled=false;
-  }
-}
-
-async function loadPaymentHistory() {
-  const box=document.getElementById("paymentHistory");
-  box.textContent="Loading payment history...";
-  const {data,error}=await client.from("payment_requests").select("package_name,amount,status,credits_granted,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
-  if(error) return box.textContent="Could not load payment history.";
-  box.innerHTML="";
-  if(!data||!data.length) return box.textContent="You have not submitted any payment requests yet.";
-  data.forEach(payment=>{
-    const item=document.createElement("div");
-    item.className="package";
-    const title=document.createElement("h3");
-    title.textContent=payment.package_name;
-    const details=document.createElement("p");
-    details.textContent="Amount: ₦"+Number(payment.amount).toLocaleString()+" | Status: "+payment.status+" | Credits granted: "+payment.credits_granted;
-    const date=document.createElement("p");
-    date.className="muted";
-    date.textContent=new Date(payment.created_at).toLocaleString();
-    item.append(title,details,date);
-    box.appendChild(item);
-  });
-}
-
-function previewReferencePhoto() {
-  const file=document.getElementById("referencePhoto").files[0];
-  const preview=document.getElementById("referencePreview");
-  if(!file) return;
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)) {
-    document.getElementById("referencePhoto").value="";
-    return message("photoMessage","Choose a JPG, PNG or WEBP image.");
-  }
-  if(file.size>10*1024*1024) {
-    document.getElementById("referencePhoto").value="";
-    return message("photoMessage","Photo must be smaller than 10 MB.");
-  }
-  preview.src=URL.createObjectURL(file);
-  preview.classList.remove("hidden");
-  message("photoMessage","Reference photo selected. It is previewed on this device; upload to the processing service is not yet connected.");
-}
-
-function removeReferencePhoto() {
-  const preview=document.getElementById("referencePreview");
-  if(preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
-  preview.src="";
-  preview.classList.add("hidden");
-  document.getElementById("referencePhoto").value="";
-  message("photoMessage","Reference photo removed.");
-}
-
-async function startCamera() {
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return message("cameraMessage","Camera access is unavailable. Open the HTTPS website in Safari.");
-  try {
-    if(cameraStream) stopCamera();
-    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});
-    document.getElementById("cameraVideo").srcObject=cameraStream;
-    document.getElementById("cameraPlaceholder").classList.add("hidden");
-    message("cameraMessage","Camera is active.");
-  } catch(error) {
-    message("cameraMessage","Camera could not start: "+error.message+". Check browser permissions.");
-  }
-}
-
-async function switchCamera() {
-  cameraFacing=cameraFacing==="user"?"environment":"user";
-  if(cameraStream) await startCamera();
-  else message("cameraMessage","Selected "+(cameraFacing==="user"?"front":"rear")+" camera. Tap Enable Camera.");
-}
-
-function stopCamera() {
-  if(cameraStream) {
-    cameraStream.getTracks().forEach(track=>track.stop());
-    cameraStream=null;
-  }
-  document.getElementById("cameraVideo").srcObject=null;
-  document.getElementById("cameraPlaceholder").classList.remove("hidden");
-  message("cameraMessage","Camera turned off.");
-}
-
-async function loadAdminCount() {
-  document.getElementById("adminUserCount").textContent="Not connected yet";
-}
-
-async function logout() {
-  stopCamera();
-  await client.auth.signOut();
-  currentUser=null;
-  currentProfile=null;
-  selectedPackage=null;
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("menuButton").classList.add("hidden");
-  document.getElementById("menuPanel").classList.add("hidden");
-  document.getElementById("account").classList.remove("hidden");
-  document.getElementById("home").classList.remove("hidden");
-  document.getElementById("registerFields").classList.remove("hidden");
-  document.getElementById("loginFields").classList.add("hidden");
-  document.getElementById("authTitle").textContent="Create your account";
-}
-
-async function restoreSession() {
-  const {data}=await client.auth.getSession();
-  if(data.session) {
-    currentUser=data.session.user;
-    await loadDashboard();
-  }
-}
-
-client.auth.onAuthStateChange((event,session)=>{
-  if(event==="SIGNED_OUT") currentUser=null;
-});
-
+let currentUser=null,currentProfile=null,packageCache=[],selectedPackage=null,cameraStream=null,cameraFacing="user";
+let referenceItems=[],selectedReferenceId=null,liveInterval=null,liveStartedAt=null,liveStartCredits=0,liveElapsed=0;
+function message(id,text){const el=document.getElementById(id);el.textContent=text;el.classList.remove("hidden")}
+function formatUsageTime(credits){let s=Math.max(0,Number(credits)||0)*5;let h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;if(h)return `${h} hour${h===1?"":"s"} ${m} min ${r} sec`;if(m)return `${m} min ${r} sec`;return `${r} seconds`}
+function formatClock(seconds){seconds=Math.max(0,Math.floor(seconds));let h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":")}
+function toggleMenu(){document.getElementById("menuPanel").classList.toggle("hidden")}
+function showPage(id){document.querySelectorAll(".app-page").forEach(p=>p.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.getElementById("menuPanel").classList.add("hidden");if(id==="creditsPage")loadPackages();if(id==="historyPage")loadPaymentHistory();if(id==="adminPage")loadAdminDashboard()}
+function connectionNotice(name){message("socialMessage",name+" connection is not activated. Official OAuth/API setup is still required.")}
+function switchAuth(){let reg=!document.getElementById("registerFields").classList.contains("hidden");document.getElementById("registerFields").classList.toggle("hidden");document.getElementById("loginFields").classList.toggle("hidden");document.getElementById("authTitle").textContent=reg?"Sign in":"Create your account";document.getElementById("authDescription").textContent=reg?"Sign in with your email address.":"Register with your email address.";document.getElementById("switchButton").textContent=reg?"New here? Create an account":"Already registered? Sign in";document.getElementById("authMessage").classList.add("hidden")}
+async function register(){let username=regUsername.value.trim(),email=regEmail.value.trim(),password=regPassword.value;if(username.length<3||username.length>40)return message("authMessage","Username must be 3–40 characters.");if(password.length<5)return message("authMessage","Password must contain at least 5 characters.");if(!email)return message("authMessage","Enter your email address.");registerButton.disabled=true;let {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});registerButton.disabled=false;if(error)return message("authMessage",error.message);if(!data.session)return message("authMessage","Account created, but no login session was returned. Check Supabase email confirmation settings.");currentUser=data.user;await loadDashboard()}
+async function login(){loginButton.disabled=true;let {data,error}=await client.auth.signInWithPassword({email:loginEmail.value.trim(),password:loginPassword.value});loginButton.disabled=false;if(error)return message("authMessage",error.message);currentUser=data.user;await loadDashboard()}
+async function loadDashboard(){if(!currentUser)return;let {data:profile,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();if(error||!profile)return message("authMessage","Your account profile is not ready. Refresh and try again.");currentProfile=profile;account.classList.add("hidden");home.classList.add("hidden");dashboard.classList.remove("hidden");menuButton.classList.remove("hidden");cardUsername.textContent=profile.username||"Customer";cardCredits.textContent=Number(profile.credits||0).toLocaleString();cardRole.textContent=profile.role.toUpperCase();accountEmail.textContent=currentUser.email;accountUsername.textContent=profile.username||"";accountRole.textContent=profile.role;dashboardHeading.textContent=isOwner()?"Owner Dashboard":"Customer Dashboard";adminMenuButton.classList.toggle("hidden",!isOwner());showPage("dashboardPage");updateSessionDisplay()}
+function isOwner(){return !!currentUser&&String(currentUser.email||"").toLowerCase()===OWNER_EMAIL}
+async function loadPackages(){let list=document.getElementById("packagesList");list.textContent="Loading packages...";let {data,error}=await client.from("packages").select("id,name,price,credits,duration_days").eq("active",true).order("id");if(!error&&data&&data.length){packageCache=PACKAGE_DEFS.map(def=>{let found=data.find(p=>p.name.toLowerCase()===def.name.toLowerCase());return found||{id:null,name:def.name,price:0,credits:def.credits}})}else{packageCache=PACKAGE_DEFS.map(def=>({id:null,name:def.name,price:0,credits:def.credits}))}list.innerHTML="";packageCache.forEach(pkg=>{let item=document.createElement("div");item.className="package";let title=document.createElement("h3");title.textContent=pkg.name;let price=document.createElement("p");price.textContent="Price: ₦"+Number(pkg.price||0).toLocaleString();let credits=document.createElement("p");credits.textContent="Credits: "+Number(pkg.credits||0).toLocaleString();let time=document.createElement("p");time.textContent="Usage time: "+formatUsageTime(pkg.credits);let btn=document.createElement("button");btn.textContent="Choose "+pkg.name;btn.disabled=!pkg.id||Number(pkg.price)<=0||Number(pkg.credits)<=0;btn.onclick=()=>selectPackage(pkg.id);item.append(title,price,credits,time,btn);list.append(item)});if(error){let note=document.createElement("p");note.className="muted";note.textContent="Package names and credit amounts are shown. Prices and purchases become available after owner package setup.";list.append(note)}}
+function selectPackage(id){selectedPackage=packageCache.find(p=>String(p.id)===String(id));if(!selectedPackage||!selectedPackage.id)return alert("This package has not been configured by the owner yet.");selectedPackageName.textContent=selectedPackage.name;selectedPackagePrice.textContent="₦"+Number(selectedPackage.price).toLocaleString();selectedPackageCredits.textContent=Number(selectedPackage.credits).toLocaleString();selectedPackageTime.textContent=formatUsageTime(selectedPackage.credits);paymentAmount.value=selectedPackage.price;paymentReceipt.value="";paymentMessage.classList.add("hidden");purchaseDetails.classList.remove("hidden");purchaseDetails.scrollIntoView({behavior:"smooth"})}
+async function copyAccountNumber(){try{await navigator.clipboard.writeText("9136540119");message("paymentMessage","Account number copied.")}catch{message("paymentMessage","Please copy the account number manually.")}}
+async function submitPayment(){if(!selectedPackage)return message("paymentMessage","Choose a package first.");let amount=Number(paymentAmount.value),file=paymentReceipt.files[0];if(amount!==Number(selectedPackage.price))return message("paymentMessage","Enter the exact package price.");if(!file)return message("paymentMessage","Select your payment receipt.");if(file.size>8*1024*1024)return message("paymentMessage","Receipt must be smaller than 8 MB.");let ext=file.name.split(".").pop().toLowerCase();if(!["jpg","jpeg","png","webp"].includes(ext))return message("paymentMessage","Use JPG, PNG or WEBP.");paymentButton.disabled=true;try{let path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;let {error:upErr}=await client.storage.from("payment-receipts").upload(path,file,{contentType:file.type});if(upErr)throw upErr;let {error}=await client.from("payment_requests").insert({user_id:currentUser.id,package_id:selectedPackage.id,package_name:selectedPackage.name,amount,receipt_path:path});if(error)throw error;message("paymentMessage","Payment proof submitted and awaiting admin review.");paymentReceipt.value=""}catch(e){message("paymentMessage",e.message||"Payment submission failed.")}finally{paymentButton.disabled=false}}
+async function loadPaymentHistory(){let box=paymentHistory;box.textContent="Loading...";let {data,error}=await client.from("payment_requests").select("package_name,amount,status,credits_granted,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});if(error)return box.textContent="Could not load payment history.";box.innerHTML="";if(!data?.length)return box.textContent="No payment requests yet.";data.forEach(p=>{let d=document.createElement("div");d.className="package";let h=document.createElement("h3");h.textContent=p.package_name;let t=document.createElement("p");t.textContent=`₦${Number(p.amount).toLocaleString()} · ${p.status} · Credits granted: ${p.credits_granted||0}`;let date=document.createElement("p");date.className="muted";date.textContent=new Date(p.created_at).toLocaleString();d.append(h,t,date);box.append(d)})}
+function addReferencePhotos(){let files=[...referencePhotos.files];for(let f of files){if(!["image/jpeg","image/png","image/webp"].includes(f.type)){message("photoMessage","Only JPG, PNG or WEBP images are accepted.");continue}if(f.size>10*1024*1024){message("photoMessage","Each photo must be 10 MB or smaller.");continue}let id=crypto.randomUUID();referenceItems.push({id,file:f,url:URL.createObjectURL(f)});if(!selectedReferenceId)selectedReferenceId=id}referencePhotos.value="";renderReferencePhotos();message("photoMessage",referenceItems.length+" reference photo(s) ready. Select a thumbnail to choose it.")}
+function renderReferencePhotos(){photoGrid.innerHTML="";referenceItems.forEach(item=>{let wrap=document.createElement("div");wrap.className="photo-thumb"+(item.id===selectedReferenceId?" selected":"");let img=document.createElement("img");img.src=item.url;img.alt="Reference photo";let choose=document.createElement("button");choose.className="choose-photo";choose.textContent=item.id===selectedReferenceId?"SELECTED":"USE THIS PHOTO";choose.onclick=()=>{selectedReferenceId=item.id;renderReferencePhotos()};let remove=document.createElement("button");remove.textContent="×";remove.setAttribute("aria-label","Remove photo");remove.onclick=()=>{URL.revokeObjectURL(item.url);referenceItems=referenceItems.filter(x=>x.id!==item.id);if(selectedReferenceId===item.id)selectedReferenceId=referenceItems[0]?.id||null;renderReferencePhotos()};wrap.append(img,choose,remove);photoGrid.append(wrap)})}
+async function startCamera(){if(!navigator.mediaDevices?.getUserMedia)return message("cameraMessage","Camera is unavailable. Open the HTTPS website in Safari.");try{if(cameraStream)stopCamera();cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});cameraVideo.srcObject=cameraStream;cameraPlaceholder.classList.add("hidden");message("cameraMessage","Camera is active.")}catch(e){message("cameraMessage","Camera could not start: "+e.message)}}
+async function switchCamera(){cameraFacing=cameraFacing==="user"?"environment":"user";if(cameraStream)await startCamera();else message("cameraMessage","Selected "+(cameraFacing==="user"?"front":"rear")+" camera. Tap Enable Camera.")}
+function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}cameraVideo.srcObject=null;cameraPlaceholder.classList.remove("hidden");if(cameraBox.classList.contains("preview-fullscreen"))toggleCameraFullscreen();message("cameraMessage","Camera turned off.")}
+function toggleCameraFullscreen(){let box=cameraBox;let full=box.classList.toggle("preview-fullscreen");fullscreenClose.classList.toggle("hidden",!full);document.body.style.overflow=full?"hidden":""}
+function updateSessionDisplay(){let elapsed=liveStartedAt?Math.floor((Date.now()-liveStartedAt)/1000):liveElapsed;let used=Math.min(liveStartCredits,Math.floor(elapsed/5));let remaining=Math.max(0,liveStartCredits-used);sessionTimer.textContent=formatClock(elapsed);sessionUsed.textContent=used.toLocaleString();sessionBalance.textContent=remaining.toLocaleString();sessionTimeLeft.textContent=formatUsageTime(remaining)}
+async function startLive(){if(liveInterval)return;if(!currentProfile||Number(currentProfile.credits||0)<=0)return message("liveMessage","You do not have enough credits. Buy a package first.");if(!cameraStream)return message("liveMessage","Enable your camera before starting Live.");if(!selectedReferenceId)return message("liveMessage","Add and select at least one reference photo before starting Live.");liveStartCredits=Number(currentProfile.credits);liveElapsed=0;liveStartedAt=Date.now();startLiveButton.disabled=true;stopLiveButton.disabled=false;message("liveMessage","LIVE SESSION RUNNING. Timer and local credit estimate have started. AI body transformation is not connected yet.");liveInterval=setInterval(async()=>{updateSessionDisplay();let consumed=Math.floor((Date.now()-liveStartedAt)/5000);if(consumed>=liveStartCredits){stopLive("Your displayed session allowance has reached zero. The session has stopped.");}},1000);updateSessionDisplay()}
+function stopLive(reason){if(liveInterval){clearInterval(liveInterval);liveInterval=null}if(liveStartedAt)liveElapsed=Math.floor((Date.now()-liveStartedAt)/1000);liveStartedAt=null;startLiveButton.disabled=false;stopLiveButton.disabled=true;updateSessionDisplay();if(reason)message("liveMessage",reason)}
+async function loadAdminDashboard(){if(!isOwner())return showPage("dashboardPage");adminMessage.classList.add("hidden");adminUserCount.textContent="…";adminPendingCount.textContent="…";adminPackages.textContent="Loading...";adminPayments.textContent="Loading...";adminCustomers.textContent="Loading...";let [users,payments,transforms,packs]=await Promise.all([client.from("profiles").select("id,username,credits,role,created_at"),client.from("payment_requests").select("id,user_id,package_name,amount,status,credits_granted,created_at,receipt_path").order("created_at",{ascending:false}).limit(50),client.from("transformations").select("id,status"),client.from("packages").select("id,name,price,credits,active").order("id")]);adminUserCount.textContent=users.error?"Blocked by database policy":String(users.data?.length||0);adminPendingCount.textContent=payments.error?"Blocked":String((payments.data||[]).filter(p=>p.status==="pending").length);adminTransformCount.textContent=transforms.error?"Blocked":String(transforms.data?.length||0);renderAdminPackages(packs.data||[],packs.error);renderAdminPayments(payments.data||[],payments.error);renderAdminCustomers(users.data||[],users.error);if(users.error||payments.error||packs.error)message("adminMessage","Some admin data is blocked by current Supabase Row Level Security. The owner-only database policies and secure approval functions must be installed before these controls can change records.")}
+function renderAdminPackages(rows,error){adminPackages.innerHTML="";PACKAGE_DEFS.forEach(def=>{let row=rows.find(p=>p.name.toLowerCase()===def.name.toLowerCase());let box=document.createElement("div");box.className="admin-item";let h=document.createElement("h4");h.textContent=def.name+" · "+def.credits.toLocaleString()+" default credits";let price=document.createElement("input");price.type="number";price.min="0";price.placeholder="Package price in NGN";price.value=row?.price??"";let credits=document.createElement("input");credits.type="number";credits.min="1";credits.value=row?.credits??def.credits;let save=document.createElement("button");save.textContent=row?"Save package":"Create package";save.onclick=()=>savePackage(row,def,price,credits);box.append(h,price,credits,save);adminPackages.append(box)})}
+async function savePackage(existing,def,priceInput,creditInput){let price=Number(priceInput.value),credits=Number(creditInput.value);if(!Number.isFinite(price)||price<=0||!Number.isInteger(credits)||credits<=0)return message("adminMessage","Enter a price greater than zero and a valid credit amount.");let payload={name:def.name,price,credits,duration_days:0,active:true};let result=existing?await client.from("packages").update(payload).eq("id",existing.id):await client.from("packages").insert(payload);if(result.error)return message("adminMessage","Could not save "+def.name+": "+result.error.message);message("adminMessage",def.name+" package saved.");loadAdminDashboard()}
+function renderAdminPayments(rows,error){adminPayments.innerHTML="";if(error){adminPayments.textContent="Payment records are blocked by current database policies.";return}let pending=rows.filter(p=>p.status==="pending");if(!pending.length){adminPayments.textContent="No pending payment requests.";return}pending.forEach(p=>{let box=document.createElement("div");box.className="admin-item";let h=document.createElement("h4");h.textContent=p.package_name+" · ₦"+Number(p.amount).toLocaleString();let info=document.createElement("p");info.textContent="User ID: "+p.user_id+" | Submitted: "+new Date(p.created_at).toLocaleString();let approve=document.createElement("button");approve.textContent="Approve & grant credits";approve.onclick=()=>reviewPayment(p,true);let reject=document.createElement("button");reject.className="danger";reject.textContent="Reject payment";reject.onclick=()=>reviewPayment(p,false);box.append(h,info,approve,reject);adminPayments.append(box)})}
+async function reviewPayment(p,approve){let confirmed=confirm((approve?"Approve this payment and grant package credits?":"Reject this payment request?"));if(!confirmed)return;let result=await client.rpc("admin_review_payment",{p_payment_id:p.id,p_approve:approve});if(result.error)return message("adminMessage","Review failed. A secure admin_review_payment database function is required: "+result.error.message);message("adminMessage",approve?"Payment approved and credits granted.":"Payment rejected.");loadAdminDashboard()}
+function renderAdminCustomers(rows,error){adminCustomers.innerHTML="";if(error){adminCustomers.textContent="Customer list is blocked by current database policies.";return}if(!rows.length){adminCustomers.textContent="No customer records returned.";return}rows.slice(0,50).forEach(u=>{let box=document.createElement("div");box.className="admin-item";let t=document.createElement("p");t.textContent=(u.username||"Customer")+" · "+u.role+" · "+Number(u.credits||0).toLocaleString()+" credits";box.append(t);adminCustomers.append(box)})}
+async function logout(){stopLive("Session stopped because you signed out.");stopCamera();await client.auth.signOut();currentUser=null;currentProfile=null;selectedPackage=null;dashboard.classList.add("hidden");menuButton.classList.add("hidden");menuPanel.classList.add("hidden");account.classList.remove("hidden");home.classList.remove("hidden");registerFields.classList.remove("hidden");loginFields.classList.add("hidden");authTitle.textContent="Create your account"}
+async function restoreSession(){let {data}=await client.auth.getSession();if(data.session){currentUser=data.session.user;await loadDashboard()}}
+client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")currentUser=null});
 restoreSession();
 </script>
 </body>
