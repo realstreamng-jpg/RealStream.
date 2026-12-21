@@ -8,42 +8,30 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
+# Temporary writable storage for Vercel testing.
+os.environ.setdefault("UPLOAD_FOLDER", "/tmp/realstream-uploads")
+
 from flask import Flask, request, jsonify, g, render_template
 from uploads import save_upload
 from ai_engine import create_job, get_job
 
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
 
-DATABASE = os.getenv("DATABASE_PATH", "realstream.db")
-SECRET_KEY = os.getenv("SECRET_KEY")
+# Temporary fallback for initial testing.
+# Set a strong SECRET_KEY environment variable before production.
+SECRET_KEY = os.getenv("SECRET_KEY") or "realstream-development-only"
+app.config["SECRET_KEY"] = SECRET_KEY
 
-if not SECRET_KEY:
-    raise RuntimeError("Set SECRET_KEY in environment variables.")
+DATABASE = os.getenv("DATABASE_PATH", "/tmp/realstream.db")
 
 UPLOAD_FOLDER = os.path.realpath(
-    os.getenv("UPLOAD_FOLDER", "uploads")
+    os.getenv("UPLOAD_FOLDER", "/tmp/realstream-uploads")
 )
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
-def get_db():
-    if "db" not in g:
-        g.db = sqlite3.connect(DATABASE)
-        g.db.row_factory = sqlite3.Row
-    return g.db
-
-
-@app.teardown_appcontext
-def close_db(error=None):
-    db = g.pop("db", None)
-    if db is not None:
-        db.close()
-
-
-def initialize_database():
-    db = sqlite3.connect(DATABASE)
-
+def initialize_database(db):
     db.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,11 +65,32 @@ def initialize_database():
     """)
 
     db.commit()
-    db.close()
+
+
+def get_db():
+    if "db" not in g:
+        database_path = Path(DATABASE)
+        database_path.parent.mkdir(parents=True, exist_ok=True)
+
+        g.db = sqlite3.connect(DATABASE)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+
+        initialize_database(g.db)
+
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(error=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
 
 
 def hash_password(password):
     salt = secrets.token_bytes(16)
+
     hashed = hashlib.scrypt(
         password.encode(),
         salt=salt,
@@ -89,6 +98,7 @@ def hash_password(password):
         r=8,
         p=1
     )
+
     return salt.hex() + ":" + hashed.hex()
 
 
@@ -105,6 +115,7 @@ def verify_password(password, stored):
             r=8,
             p=1
         )
+
         return secrets.compare_digest(actual, expected)
 
     except (ValueError, TypeError):
@@ -145,7 +156,7 @@ def file_too_large(error):
     return jsonify({"error": "Upload exceeds 105 MB"}), 413
 
 
-# REALSTREAM HOMEPAGE
+# HOMEPAGE
 @app.route("/", methods=["GET"])
 def home():
     return render_template("index.html")
@@ -154,17 +165,23 @@ def home():
 @app.route("/register", methods=["POST"])
 def register():
     data = request.get_json(silent=True) or {}
+
     username = data.get("username", "")
     password = data.get("password", "")
 
     if not isinstance(username, str) or not 3 <= len(username) <= 40:
-        return jsonify({"error": "Username must be 3-40 characters"}), 400
+        return jsonify({
+            "error": "Username must be 3-40 characters"
+        }), 400
 
     if not isinstance(password, str) or len(password) < 12:
-        return jsonify({"error": "Password must be at least 12 characters"}), 400
+        return jsonify({
+            "error": "Password must be at least 12 characters"
+        }), 400
 
     try:
         db = get_db()
+
         db.execute("""
             INSERT INTO users (username, password_hash, created_at)
             VALUES (?, ?, ?)
@@ -173,17 +190,21 @@ def register():
             hash_password(password),
             datetime.now(timezone.utc).isoformat()
         ))
+
         db.commit()
 
         return jsonify({"message": "Account created"}), 201
 
     except sqlite3.IntegrityError:
-        return jsonify({"error": "Username already exists"}), 409
+        return jsonify({
+            "error": "Username already exists"
+        }), 409
 
 
 @app.route("/login", methods=["POST"])
 def login():
     data = request.get_json(silent=True) or {}
+
     username = data.get("username", "")
     password = data.get("password", "")
 
@@ -195,17 +216,22 @@ def login():
         (username,)
     ).fetchone()
 
-    if not user or not verify_password(password, user["password_hash"]):
+    if not user or not verify_password(
+        password,
+        user["password_hash"]
+    ):
         return jsonify({"error": "Invalid login details"}), 401
 
     token = "auth_" + secrets.token_urlsafe(32)
     now = time.time()
 
     db = get_db()
+
     db.execute("""
         INSERT INTO sessions (id, user_id, started_at, last_billed_at)
         VALUES (?, ?, ?, ?)
     """, (token, user["id"], now, now))
+
     db.commit()
 
     return jsonify({
@@ -236,6 +262,7 @@ def add_credits():
         return jsonify({"error": "Unauthorized"}), 401
 
     data = request.get_json(silent=True) or {}
+
     username = data.get("username", "")
     credits = data.get("credits", 0)
 
@@ -246,6 +273,7 @@ def add_credits():
         return jsonify({"error": "Invalid credit amount"}), 400
 
     db = get_db()
+
     user = db.execute(
         "SELECT id FROM users WHERE username = ?",
         (username,)
@@ -287,6 +315,7 @@ def upload_reference_image():
             "image",
             g.user["id"]
         )
+
         return jsonify({
             "message": "Reference image uploaded",
             "file": saved_file
@@ -305,6 +334,7 @@ def upload_driving_video():
             "video",
             g.user["id"]
         )
+
         return jsonify({
             "message": "Video uploaded",
             "file": saved_file
@@ -334,8 +364,13 @@ def create_transformation():
     if not video_file.startswith(user_prefix):
         return jsonify({"error": "Invalid video file"}), 400
 
-    image_path = os.path.realpath(os.path.join(UPLOAD_FOLDER, image_file))
-    video_path = os.path.realpath(os.path.join(UPLOAD_FOLDER, video_file))
+    image_path = os.path.realpath(
+        os.path.join(UPLOAD_FOLDER, image_file)
+    )
+
+    video_path = os.path.realpath(
+        os.path.join(UPLOAD_FOLDER, video_file)
+    )
 
     if not image_path.startswith(UPLOAD_FOLDER + os.sep):
         return jsonify({"error": "Invalid image path"}), 400
@@ -402,6 +437,7 @@ def start_stream():
         (id, user_id, started_at, last_billed_at, active)
         VALUES (?, ?, ?, ?, 1)
     """, (session_id, g.user["id"], now, now))
+
     db.commit()
 
     return jsonify({
@@ -418,6 +454,7 @@ def stop_stream():
     session_id = data.get("stream_session", "")
 
     db = get_db()
+
     session = db.execute("""
         SELECT * FROM sessions
         WHERE id = ? AND user_id = ? AND active = 1
@@ -430,12 +467,11 @@ def stop_stream():
         "UPDATE sessions SET active = 0 WHERE id = ?",
         (session_id,)
     )
+
     db.commit()
 
     return jsonify({"message": "Stream stopped"})
 
-
-initialize_database()
 
 if __name__ == "__main__":
     app.run(
