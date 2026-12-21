@@ -20,7 +20,7 @@ main{max-width:850px;margin:auto;padding:20px 15px}
 input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid var(--line);background:#0a1424;color:white;font-size:15px}
 button{background:var(--cyan);color:#06111c;border:0;font-weight:800;cursor:pointer}
 button.secondary{background:#20334b;color:white}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
 p{color:var(--muted);line-height:1.6}
 .muted{font-size:13px;color:var(--muted)}
@@ -35,16 +35,19 @@ p{color:var(--muted);line-height:1.6}
 .card-credit{font-size:36px;font-weight:800;margin-top:8px}
 .card-name{font-weight:bold;overflow-wrap:anywhere}
 .card-type{font-size:11px;color:#b8eff7}
-.menu-panel{position:fixed;z-index:20;top:66px;right:12px;width:min(300px,90vw);background:#111d30;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 15px 40px #000b}
+.menu-panel{position:fixed;z-index:20;top:66px;right:12px;width:min(300px,90vw);max-height:80vh;overflow:auto;background:#111d30;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 15px 40px #000b}
 .menu-panel button{background:#15263c;color:white;text-align:left;margin:4px 0}
-.menu-panel button.active{background:#07546b;color:white}
+.menu-panel button.active{background:#07546b}
 .page-title{margin-top:8px}
 .package{padding:16px;border:1px solid var(--line);border-radius:13px;background:#0d192a;margin:10px 0}
 .package button{margin-bottom:0}
 .camera-box{background:#050a12;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:180px;display:flex;align-items:center;justify-content:center}
 video{width:100%;max-height:430px;object-fit:cover}
+.preview-image{display:block;max-width:100%;max-height:350px;object-fit:contain;margin:12px auto;border-radius:12px}
 .social-card{background:#0d192a;border:1px solid var(--line);border-radius:13px;padding:15px;margin:10px 0}
 .social-card button{margin-bottom:0}
+.rule{border-bottom:1px solid var(--line);padding:12px 0}
+.rule:last-child{border:0}
 footer{text-align:center;padding:25px;color:var(--muted);font-size:13px}
 a{color:var(--cyan)}
 </style>
@@ -63,6 +66,7 @@ a{color:var(--cyan)}
   <button onclick="showPage('creditsPage')">Buy Credits</button>
   <button onclick="showPage('historyPage')">Payment History</button>
   <button onclick="showPage('profilePage')">Profile & Settings</button>
+  <button onclick="showPage('aboutPage')">About RealStream</button>
   <button onclick="logout()">Sign out</button>
 </div>
 
@@ -76,70 +80,67 @@ a{color:var(--cyan)}
 <section class="panel auth" id="account">
   <h2 id="authTitle">Create your account</h2>
   <p id="authDescription">Register with your email address.</p>
-
   <div id="registerFields">
     <input id="regUsername" placeholder="Choose a username" maxlength="40">
     <input id="regEmail" type="email" placeholder="Email address">
     <input id="regPassword" type="password" placeholder="Password — at least 5 characters">
     <button id="registerButton" onclick="register()">Create account</button>
   </div>
-
   <div id="loginFields" class="hidden">
     <input id="loginEmail" type="email" placeholder="Email address">
     <input id="loginPassword" type="password" placeholder="Password">
     <button id="loginButton" onclick="login()">Sign in</button>
   </div>
-
   <button class="secondary" id="switchButton" onclick="switchAuth()">Already registered? Sign in</button>
   <div id="authMessage" class="status hidden"></div>
 </section>
 
 <section id="dashboard" class="hidden">
 
-  <section id="dashboardPage" class="app-page">
-    <div style="text-align:center">
-      <h2 id="dashboardHeading">Your Dashboard</h2>
-      <p>Your account at a glance.</p>
-    </div>
-
-    <div class="card-wrap">
-      <div class="atm-card">
-        <div class="card-top">
-          <div class="card-label">REALSTREAM</div>
-          <div class="card-type" id="cardRole">CUSTOMER</div>
-        </div>
+<section id="dashboardPage" class="app-page">
+  <div style="text-align:center">
+    <h2 id="dashboardHeading">Your Dashboard</h2>
+    <p>Your account at a glance.</p>
+  </div>
+  <div class="card-wrap">
+    <div class="atm-card">
+      <div class="card-top">
+        <div class="card-label">REALSTREAM</div>
+        <div class="card-type" id="cardRole">CUSTOMER</div>
+      </div>
+      <div>
+        <div class="card-label">AVAILABLE CREDITS</div>
+        <div class="card-credit" id="cardCredits">0</div>
+      </div>
+      <div class="card-bottom">
         <div>
-          <div class="card-label">AVAILABLE CREDITS</div>
-          <div class="card-credit" id="cardCredits">0</div>
+          <div class="card-label">ACCOUNT HOLDER</div>
+          <div class="card-name" id="cardUsername">Customer</div>
         </div>
-        <div class="card-bottom">
-          <div>
-            <div class="card-label">ACCOUNT HOLDER</div>
-            <div class="card-name" id="cardUsername">Customer</div>
-          </div>
-          <div class="card-type">ACTIVE ACCOUNT</div>
-        </div>
+        <div class="card-type">ACTIVE ACCOUNT</div>
       </div>
     </div>
+  </div>
+  <div class="panel">
+    <h3>Welcome to RealStream</h3>
+    <p>Use the menu to access your camera, upload reference photos, connect accounts and manage your credits.</p>
+    <button onclick="showPage('cameraPage')">Open Camera Studio</button>
+    <button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button>
+  </div>
+  <div id="adminArea" class="panel hidden">
+    <h3>Owner Administration</h3>
+    <p>Welcome, owner.</p>
+    <p>Registered customers: <strong id="adminUserCount">Not connected yet</strong></p>
+    <p class="muted">Secure package editing, payment review and credit management still need to be connected to the admin backend.</p>
+  </div>
+</section>
 
-    <div class="panel">
-      <h3>Welcome to RealStream</h3>
-      <p>Open the menu ☰ to access your camera, social connections, credit packages and account settings.</p>
-      <button onclick="showPage('cameraPage')">Open Camera Studio</button>
-      <button class="secondary" onclick="showPage('creditsPage')">Buy Credits</button>
-    </div>
+<section id="cameraPage" class="app-page hidden">
+  <h2 class="page-title">Camera Studio</h2>
+  <p>Use your camera or upload a reference photo for your transformation workflow.</p>
 
-    <div id="adminArea" class="panel hidden">
-      <h3>Owner Administration</h3>
-      <p>Welcome, owner.</p>
-      <p>Registered customers: <strong id="adminUserCount">Not connected yet</strong></p>
-      <p class="muted">Secure package management and payment approval still need to be connected to the admin backend.</p>
-    </div>
-  </section>
-
-  <section id="cameraPage" class="app-page hidden">
-    <h2 class="page-title">Camera Studio</h2>
-    <p>Allow camera access to preview your camera.</p>
+  <div class="panel">
+    <h3>Live Camera</h3>
     <div class="camera-box">
       <video id="cameraVideo" autoplay playsinline muted></video>
       <span id="cameraPlaceholder" class="muted">Camera is not active.</span>
@@ -149,85 +150,150 @@ a{color:var(--cyan)}
     <button class="secondary" onclick="stopCamera()">Turn Camera Off</button>
     <div id="cameraMessage" class="status hidden"></div>
     <p class="muted">Your browser will ask permission before the camera starts. Camera access requires HTTPS.</p>
-  </section>
+  </div>
 
-  <section id="socialPage" class="app-page hidden">
-    <h2 class="page-title">Connect Accounts</h2>
-    <p>Each platform has its own connection section.</p>
+  <div class="panel">
+    <h3>Upload Reference Photo</h3>
+    <p>Select a photo to use as the visual reference for your transformation.</p>
+    <input id="referencePhoto" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewReferencePhoto()">
+    <img id="referencePreview" class="preview-image hidden" alt="Reference photo preview">
+    <button class="secondary" onclick="removeReferencePhoto()">Remove Reference Photo</button>
+    <div id="photoMessage" class="status hidden"></div>
+    <p class="muted">Supported formats: JPG, PNG and WEBP. Maximum size: 10 MB.</p>
+  </div>
 
-    <div class="social-card">
-      <h3>TikTok</h3>
-      <p>Official TikTok authorization will be required.</p>
-      <button onclick="connectionNotice('TikTok')">Connect TikTok</button>
-    </div>
-    <div class="social-card">
-      <h3>Instagram</h3>
-      <p>Official Meta authorization will be required.</p>
-      <button onclick="connectionNotice('Instagram')">Connect Instagram</button>
-    </div>
-    <div class="social-card">
-      <h3>Facebook</h3>
-      <p>Official Meta authorization will be required.</p>
-      <button onclick="connectionNotice('Facebook')">Connect Facebook</button>
-    </div>
-    <div class="social-card">
-      <h3>WhatsApp</h3>
-      <p>WhatsApp Business supported connection will be required.</p>
-      <button onclick="connectionNotice('WhatsApp')">Connect WhatsApp</button>
-    </div>
-    <div class="social-card">
-      <h3>Twitch</h3>
-      <p>Official Twitch authorization will be required.</p>
-      <button onclick="connectionNotice('Twitch')">Connect Twitch</button>
-    </div>
-    <div id="socialMessage" class="status hidden"></div>
-  </section>
+  <div class="panel">
+    <h3>Transformation Workspace</h3>
+    <p>Your camera and reference photo are preparation tools. Actual AI transformation processing will be activated when the secure processing service is connected.</p>
+    <button disabled>Start Transformation — Coming Soon</button>
+  </div>
+</section>
 
-  <section id="creditsPage" class="app-page hidden">
-    <h2 class="page-title">Buy Credits</h2>
-    <p>Choose the package you want to purchase.</p>
-    <div id="packagesList">Loading packages...</div>
+<section id="socialPage" class="app-page hidden">
+  <h2 class="page-title">Connect Accounts</h2>
+  <p>Each platform has its own connection section.</p>
+  <div class="social-card"><h3>TikTok</h3><p>Official TikTok authorization is required.</p><button onclick="connectionNotice('TikTok')">Connect TikTok</button></div>
+  <div class="social-card"><h3>Instagram</h3><p>Official Meta authorization is required.</p><button onclick="connectionNotice('Instagram')">Connect Instagram</button></div>
+  <div class="social-card"><h3>Facebook</h3><p>Official Meta authorization is required.</p><button onclick="connectionNotice('Facebook')">Connect Facebook</button></div>
+  <div class="social-card"><h3>WhatsApp</h3><p>WhatsApp Business supported authorization is required.</p><button onclick="connectionNotice('WhatsApp')">Connect WhatsApp</button></div>
+  <div class="social-card"><h3>Twitch</h3><p>Official Twitch authorization is required.</p><button onclick="connectionNotice('Twitch')">Connect Twitch</button></div>
+  <div id="socialMessage" class="status hidden"></div>
+</section>
 
-    <div id="purchaseDetails" class="panel hidden">
-      <h3 id="selectedPackageName">Selected Package</h3>
-      <p>Price: <strong id="selectedPackagePrice"></strong></p>
-      <p>Credits: <strong id="selectedPackageCredits"></strong></p>
-      <p>Duration: <strong id="selectedPackageDuration"></strong></p>
+<section id="creditsPage" class="app-page hidden">
+  <h2 class="page-title">Buy Credits</h2>
+  <p>Choose the credit package you want to purchase.</p>
+  <p class="muted">Package prices and credit amounts will be configured by the owner.</p>
+  <div id="packagesList">Loading packages...</div>
 
-      <div class="panel">
-        <h3>Bank Transfer Details</h3>
-        <p>Bank: <strong>MoniPoint</strong></p>
-        <p>Account name: <strong>Kelechi Chukwu</strong></p>
-        <p>Account number:</p>
-        <h2 id="bankAccountNumber">9136540119</h2>
-        <button class="secondary" onclick="copyAccountNumber()">Copy Account Number</button>
-      </div>
+  <div id="purchaseDetails" class="panel hidden">
+    <h3 id="selectedPackageName">Selected Package</h3>
+    <p>Price: <strong id="selectedPackagePrice"></strong></p>
+    <p>Credits: <strong id="selectedPackageCredits"></strong></p>
+    <p>Usage time: <strong id="selectedPackageTime"></strong></p>
 
-      <h3>Submit Payment Proof</h3>
-      <p class="muted">Transfer the exact package amount, then upload your receipt.</p>
-      <input id="paymentAmount" type="number" min="1" placeholder="Amount transferred">
-      <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp">
-      <button id="paymentButton" onclick="submitPayment()">Submit Payment Proof</button>
-      <div id="paymentMessage" class="status hidden"></div>
-    </div>
-  </section>
-
-  <section id="historyPage" class="app-page hidden">
-    <h2 class="page-title">Payment History</h2>
-    <p>Your submitted payment requests.</p>
-    <button onclick="loadPaymentHistory()">Refresh Payment History</button>
-    <div id="paymentHistory">Select refresh to load your payment requests.</div>
-  </section>
-
-  <section id="profilePage" class="app-page hidden">
-    <h2 class="page-title">Profile & Settings</h2>
     <div class="panel">
-      <p>Email: <strong id="accountEmail"></strong></p>
-      <p>Username: <strong id="accountUsername"></strong></p>
-      <p>Account type: <strong id="accountRole"></strong></p>
-      <button class="secondary" onclick="logout()">Sign Out</button>
+      <h3>Bank Transfer Details</h3>
+      <p>Bank: <strong>MoniPoint</strong></p>
+      <p>Account name: <strong>Kelechi Chukwu</strong></p>
+      <p>Account number:</p>
+      <h2 id="bankAccountNumber">9136540119</h2>
+      <button class="secondary" onclick="copyAccountNumber()">Copy Account Number</button>
     </div>
-  </section>
+
+    <h3>Submit Payment Proof</h3>
+    <p class="muted">Transfer the exact package amount, then upload your receipt.</p>
+    <input id="paymentAmount" type="number" min="1" placeholder="Amount transferred">
+    <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp">
+    <button id="paymentButton" onclick="submitPayment()">Submit Payment Proof</button>
+    <div id="paymentMessage" class="status hidden"></div>
+  </div>
+</section>
+
+<section id="historyPage" class="app-page hidden">
+  <h2 class="page-title">Payment History</h2>
+  <p>Your submitted payment requests.</p>
+  <button onclick="loadPaymentHistory()">Refresh Payment History</button>
+  <div id="paymentHistory">Select refresh to load your payment requests.</div>
+</section>
+
+<section id="profilePage" class="app-page hidden">
+  <h2 class="page-title">Profile & Settings</h2>
+  <div class="panel">
+    <p>Email: <strong id="accountEmail"></strong></p>
+    <p>Username: <strong id="accountUsername"></strong></p>
+    <p>Account type: <strong id="accountRole"></strong></p>
+    <button class="secondary" onclick="logout()">Sign Out</button>
+  </div>
+</section>
+
+<section id="aboutPage" class="app-page hidden">
+  <h2 class="page-title">About RealStream</h2>
+  <p>Everything you need to understand about using RealStream.</p>
+
+  <div class="panel">
+    <h3>1. About the Platform</h3>
+    <p>RealStream is an AI video transformation platform designed to help users prepare and create video transformation workflows using reference photos, video and supported camera features.</p>
+  </div>
+
+  <div class="panel">
+    <h3>2. How Camera Studio Works</h3>
+    <p>Camera Studio allows you to request camera permission, preview your front or rear camera and upload a reference photo. You must grant browser permission before camera access can work.</p>
+  </div>
+
+  <div class="panel">
+    <h3>3. Credit System and Usage Time</h3>
+    <p>RealStream uses credits to measure transformation usage.</p>
+    <div class="rule"><strong>1 credit = 5 seconds.</strong></div>
+    <div class="rule">500 credits = 41 minutes 40 seconds.</div>
+    <div class="rule">1,000 credits = 1 hour 23 minutes 20 seconds.</div>
+    <div class="rule">2,000 credits = 2 hours 46 minutes 40 seconds.</div>
+    <p>Credits are deducted according to active usage. There is no separate 8-minute session limit. A session ends when the available credits are exhausted.</p>
+  </div>
+
+  <div class="panel">
+    <h3>4. Buying Credits</h3>
+    <p>Choose one of the available packages. The price, credits and usage time will be displayed when the owner configures the package. Follow the payment instructions and submit your receipt for review.</p>
+    <p>Credits are not added until the payment has been reviewed and approved.</p>
+  </div>
+
+  <div class="panel">
+    <h3>5. Payment Rules</h3>
+    <p>Customers should transfer the exact amount shown for their selected package and upload genuine payment proof. Submitting a receipt does not mean that payment has already been approved.</p>
+  </div>
+
+  <div class="panel">
+    <h3>6. Social Account Connections</h3>
+    <p>Social connections must use official platform authorization and supported APIs. Availability depends on each platform's permissions, technical requirements and policies. Never give your social account password to another person.</p>
+  </div>
+
+  <div class="panel">
+    <h3>7. Rules and Responsibilities</h3>
+    <ul>
+      <li>Use RealStream only for lawful and authorized purposes.</li>
+      <li>Only upload photos and videos you own or have permission to use.</li>
+      <li>Do not use the platform to impersonate, defraud, harass or harm anyone.</li>
+      <li>Respect the privacy and rights of other people.</li>
+      <li>Keep your account password private.</li>
+      <li>Do not attempt to manipulate credits, payments or platform security.</li>
+      <li>Follow the rules of any connected social platform.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h3>8. Privacy and Security</h3>
+    <p>Account and payment information is used to operate the service. Do not upload sensitive personal information unnecessarily. Camera access is requested through your browser and can be stopped by turning off the camera or changing browser permissions.</p>
+  </div>
+
+  <div class="panel">
+    <h3>9. Support</h3>
+    <p>For questions or assistance, contact RealStream support:</p>
+    <p>Email: <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a></p>
+    <p>Telegram: <a href="https://t.me/+Diyu2nKzBlIyMzFk">RealStream Community</a></p>
+  </div>
+
+  <p class="muted">These are the initial platform explanations and usage rules. Additional official terms and privacy details should be reviewed and finalized before public commercial launch.</p>
+</section>
 
 </section>
 </main>
@@ -241,7 +307,6 @@ a{color:var(--cyan)}
 <script>
 const SUPABASE_URL = "https://mdrpxhbwffsaikaunwyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable__pNBYT_D_PKSgqjHZGMRHA_Ch9bZEs7";
-
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
@@ -251,10 +316,28 @@ let selectedPackage = null;
 let cameraStream = null;
 let cameraFacing = "user";
 
-function message(id, text) {
-  const el = document.getElementById(id);
-  el.textContent = text;
+const defaultPackages = [
+  {id:"starter",name:"Starter",price:0,credits:0,duration_days:0},
+  {id:"basic",name:"Basic",price:0,credits:0,duration_days:0},
+  {id:"standard",name:"Standard",price:0,credits:0,duration_days:0},
+  {id:"professional",name:"Professional",price:0,credits:0,duration_days:0},
+  {id:"premium",name:"Premium",price:0,credits:0,duration_days:0}
+];
+
+function message(id,text) {
+  const el=document.getElementById(id);
+  el.textContent=text;
   el.classList.remove("hidden");
+}
+
+function formatUsageTime(credits) {
+  const seconds=Math.max(0,Number(credits)||0)*5;
+  const hours=Math.floor(seconds/3600);
+  const minutes=Math.floor((seconds%3600)/60);
+  const remaining=seconds%60;
+  if(hours) return hours+" hour"+(hours===1?"":"s")+" "+minutes+" min "+remaining+" sec";
+  if(minutes) return minutes+" min "+remaining+" sec";
+  return remaining+" seconds";
 }
 
 function toggleMenu() {
@@ -262,297 +345,254 @@ function toggleMenu() {
 }
 
 function showPage(pageId) {
-  document.querySelectorAll(".app-page").forEach(page => page.classList.add("hidden"));
+  document.querySelectorAll(".app-page").forEach(page=>page.classList.add("hidden"));
   document.getElementById(pageId).classList.remove("hidden");
   document.getElementById("menuPanel").classList.add("hidden");
-
-  if (pageId === "creditsPage") loadPackages();
-  if (pageId === "historyPage") loadPaymentHistory();
+  if(pageId==="creditsPage") loadPackages();
+  if(pageId==="historyPage") loadPaymentHistory();
 }
 
 function connectionNotice(platform) {
-  message("socialMessage", platform + " connection is not activated yet. Its official authorization setup must be completed before accounts can be linked.");
+  message("socialMessage",platform+" connection is not activated yet. Official authorization must be configured first.");
 }
 
 function switchAuth() {
-  const registering = !document.getElementById("registerFields").classList.contains("hidden");
+  const registering=!document.getElementById("registerFields").classList.contains("hidden");
   document.getElementById("registerFields").classList.toggle("hidden");
   document.getElementById("loginFields").classList.toggle("hidden");
-  document.getElementById("authTitle").textContent = registering ? "Sign in" : "Create your account";
-  document.getElementById("authDescription").textContent = registering ? "Sign in with your email address." : "Register with your email address.";
-  document.getElementById("switchButton").textContent = registering ? "New here? Create an account" : "Already registered? Sign in";
+  document.getElementById("authTitle").textContent=registering?"Sign in":"Create your account";
+  document.getElementById("authDescription").textContent=registering?"Sign in with your email address.":"Register with your email address.";
+  document.getElementById("switchButton").textContent=registering?"New here? Create an account":"Already registered? Sign in";
   document.getElementById("authMessage").classList.add("hidden");
 }
 
 async function register() {
-  const username = document.getElementById("regUsername").value.trim();
-  const email = document.getElementById("regEmail").value.trim();
-  const password = document.getElementById("regPassword").value;
-
-  if (username.length < 3 || username.length > 40) return message("authMessage", "Username must be 3–40 characters.");
-  if (password.length < 5) return message("authMessage", "Password must contain at least 5 characters.");
-  if (!email) return message("authMessage", "Enter your email address.");
-
-  const button = document.getElementById("registerButton");
-  button.disabled = true;
-
-  const {data, error} = await client.auth.signUp({
-    email, password, options: {data: {username}}
-  });
-
-  button.disabled = false;
-
-  if (error) return message("authMessage", error.message);
-  if (!data.session) return message("authMessage", "Account created, but no login session was returned. Check the Supabase email confirmation setting.");
-
-  currentUser = data.user;
+  const username=document.getElementById("regUsername").value.trim();
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+  if(username.length<3||username.length>40) return message("authMessage","Username must be 3–40 characters.");
+  if(password.length<5) return message("authMessage","Password must contain at least 5 characters.");
+  if(!email) return message("authMessage","Enter your email address.");
+  const button=document.getElementById("registerButton");
+  button.disabled=true;
+  const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});
+  button.disabled=false;
+  if(error) return message("authMessage",error.message);
+  if(!data.session) return message("authMessage","Account created, but no login session was returned. Check Supabase email confirmation settings.");
+  currentUser=data.user;
   await loadDashboard();
 }
 
 async function login() {
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-
-  const {data, error} = await client.auth.signInWithPassword({email, password});
-  button.disabled = false;
-
-  if (error) return message("authMessage", error.message);
-  currentUser = data.user;
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+  const button=document.getElementById("loginButton");
+  button.disabled=true;
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  button.disabled=false;
+  if(error) return message("authMessage",error.message);
+  currentUser=data.user;
   await loadDashboard();
 }
 
 async function loadDashboard() {
-  if (!currentUser) return;
-
-  const {data: profile, error} = await client
-    .from("profiles")
-    .select("username, credits, role")
-    .eq("id", currentUser.id)
-    .single();
-
-  if (error || !profile) {
-    return message("authMessage", "Your account profile is not ready. Refresh and try again.");
-  }
-
-  currentProfile = profile;
+  if(!currentUser) return;
+  const {data:profile,error}=await client.from("profiles").select("username,credits,role").eq("id",currentUser.id).single();
+  if(error||!profile) return message("authMessage","Your account profile is not ready. Refresh and try again.");
+  currentProfile=profile;
   document.getElementById("account").classList.add("hidden");
   document.getElementById("home").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("menuButton").classList.remove("hidden");
-
-  document.getElementById("cardUsername").textContent = profile.username || "Customer";
-  document.getElementById("cardCredits").textContent = profile.credits;
-  document.getElementById("cardRole").textContent = profile.role.toUpperCase();
-  document.getElementById("accountEmail").textContent = currentUser.email;
-  document.getElementById("accountUsername").textContent = profile.username || "";
-  document.getElementById("accountRole").textContent = profile.role;
-  document.getElementById("dashboardHeading").textContent = profile.role === "admin" ? "Owner Dashboard" : "Customer Dashboard";
-
-  document.getElementById("adminArea").classList.toggle("hidden", profile.role !== "admin");
-
-  if (profile.role === "admin") loadAdminCount();
+  document.getElementById("cardUsername").textContent=profile.username||"Customer";
+  document.getElementById("cardCredits").textContent=profile.credits;
+  document.getElementById("cardRole").textContent=profile.role.toUpperCase();
+  document.getElementById("accountEmail").textContent=currentUser.email;
+  document.getElementById("accountUsername").textContent=profile.username||"";
+  document.getElementById("accountRole").textContent=profile.role;
+  document.getElementById("dashboardHeading").textContent=profile.role==="admin"?"Owner Dashboard":"Customer Dashboard";
+  document.getElementById("adminArea").classList.toggle("hidden",profile.role!=="admin");
+  if(profile.role==="admin") loadAdminCount();
   showPage("dashboardPage");
 }
 
 async function loadPackages() {
-  const list = document.getElementById("packagesList");
-  list.textContent = "Loading packages...";
-
-  const {data, error} = await client
-    .from("packages")
-    .select("id, name, price, credits, duration_days")
-    .eq("active", true)
-    .order("id");
-
-  if (error) {
-    list.textContent = "Packages could not be loaded.";
-    return;
-  }
-
-  packageCache = data || [];
-  list.innerHTML = "";
-
-  if (!packageCache.length) {
-    list.textContent = "No packages are available yet.";
-    return;
-  }
-
-  packageCache.forEach(pkg => {
-    const item = document.createElement("div");
-    item.className = "package";
-
-    const title = document.createElement("h3");
-    title.textContent = pkg.name;
-
-    const choose = document.createElement("button");
-    choose.textContent = "Choose " + pkg.name;
-    choose.onclick = () => selectPackage(pkg.id);
-
-    item.append(title, choose);
+  const list=document.getElementById("packagesList");
+  list.textContent="Loading packages...";
+  const {data,error}=await client.from("packages").select("id,name,price,credits,duration_days").eq("active",true).order("id");
+  packageCache=(!error&&data&&data.length)?data:defaultPackages;
+  list.innerHTML="";
+  packageCache.forEach(pkg=>{
+    const item=document.createElement("div");
+    item.className="package";
+    const title=document.createElement("h3");
+    title.textContent=pkg.name;
+    const price=document.createElement("p");
+    price.textContent="Price: ₦"+Number(pkg.price||0).toLocaleString();
+    const credits=document.createElement("p");
+    credits.textContent="Credits: "+Number(pkg.credits||0);
+    const time=document.createElement("p");
+    time.textContent="Usage time: "+formatUsageTime(pkg.credits);
+    const choose=document.createElement("button");
+    choose.textContent="Choose "+pkg.name;
+    choose.disabled=Number(pkg.price||0)<=0||Number(pkg.credits||0)<=0;
+    choose.onclick=()=>selectPackage(pkg.id);
+    item.append(title,price,credits,time,choose);
     list.appendChild(item);
   });
+  if(error) {
+    const note=document.createElement("p");
+    note.className="muted";
+    note.textContent="Showing starter package placeholders. The owner can configure real packages when the admin package editor is connected.";
+    list.appendChild(note);
+  }
 }
 
 function selectPackage(id) {
-  selectedPackage = packageCache.find(pkg => String(pkg.id) === String(id));
-  if (!selectedPackage) return;
-
-  document.getElementById("selectedPackageName").textContent = selectedPackage.name;
-  document.getElementById("selectedPackagePrice").textContent = "₦" + Number(selectedPackage.price).toLocaleString();
-  document.getElementById("selectedPackageCredits").textContent = selectedPackage.credits;
-  document.getElementById("selectedPackageDuration").textContent = selectedPackage.duration_days + " days";
-  document.getElementById("paymentAmount").value = selectedPackage.price;
-  document.getElementById("paymentReceipt").value = "";
+  selectedPackage=packageCache.find(pkg=>String(pkg.id)===String(id));
+  if(!selectedPackage) return;
+  if(Number(selectedPackage.price)<=0||Number(selectedPackage.credits)<=0) {
+    return alert("This package has not been configured by the owner yet.");
+  }
+  document.getElementById("selectedPackageName").textContent=selectedPackage.name;
+  document.getElementById("selectedPackagePrice").textContent="₦"+Number(selectedPackage.price).toLocaleString();
+  document.getElementById("selectedPackageCredits").textContent=selectedPackage.credits;
+  document.getElementById("selectedPackageTime").textContent=formatUsageTime(selectedPackage.credits);
+  document.getElementById("paymentAmount").value=selectedPackage.price;
+  document.getElementById("paymentReceipt").value="";
   document.getElementById("paymentMessage").classList.add("hidden");
   document.getElementById("purchaseDetails").classList.remove("hidden");
-  document.getElementById("purchaseDetails").scrollIntoView({behavior:"smooth", block:"start"});
+  document.getElementById("purchaseDetails").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 async function copyAccountNumber() {
   try {
     await navigator.clipboard.writeText("9136540119");
-    message("paymentMessage", "Account number copied.");
+    message("paymentMessage","Account number copied.");
   } catch {
-    message("paymentMessage", "Please copy the account number manually.");
+    message("paymentMessage","Please copy the account number manually.");
   }
 }
 
 async function submitPayment() {
-  if (!selectedPackage) return message("paymentMessage", "Choose a package first.");
-
-  const amount = Number(document.getElementById("paymentAmount").value);
-  const file = document.getElementById("paymentReceipt").files[0];
-
-  if (amount !== Number(selectedPackage.price)) return message("paymentMessage", "Please enter the exact package price.");
-  if (!file) return message("paymentMessage", "Please select your payment receipt.");
-  if (file.size > 8 * 1024 * 1024) return message("paymentMessage", "Receipt must be smaller than 8 MB.");
-
-  const extension = file.name.split(".").pop().toLowerCase();
-  if (!["jpg","jpeg","png","webp"].includes(extension)) return message("paymentMessage", "Use a JPG, PNG or WEBP receipt.");
-
-  const button = document.getElementById("paymentButton");
-  button.disabled = true;
-
+  if(!selectedPackage) return message("paymentMessage","Choose a package first.");
+  const amount=Number(document.getElementById("paymentAmount").value);
+  const file=document.getElementById("paymentReceipt").files[0];
+  if(amount!==Number(selectedPackage.price)) return message("paymentMessage","Enter the exact package price.");
+  if(!file) return message("paymentMessage","Please select your payment receipt.");
+  if(file.size>8*1024*1024) return message("paymentMessage","Receipt must be smaller than 8 MB.");
+  const extension=file.name.split(".").pop().toLowerCase();
+  if(!["jpg","jpeg","png","webp"].includes(extension)) return message("paymentMessage","Use JPG, PNG or WEBP.");
+  const button=document.getElementById("paymentButton");
+  button.disabled=true;
   try {
-    const path = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
-
-    const {error: uploadError} = await client.storage
-      .from("payment-receipts")
-      .upload(path, file, {contentType:file.type});
-
-    if (uploadError) throw uploadError;
-
-    const {error} = await client.from("payment_requests").insert({
-      user_id: currentUser.id,
-      package_id: selectedPackage.id,
-      package_name: selectedPackage.name,
+    const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+    const {error:uploadError}=await client.storage.from("payment-receipts").upload(path,file,{contentType:file.type});
+    if(uploadError) throw uploadError;
+    const {error}=await client.from("payment_requests").insert({
+      user_id:currentUser.id,
+      package_id:typeof selectedPackage.id==="number"?selectedPackage.id:null,
+      package_name:selectedPackage.name,
       amount,
-      receipt_path: path
+      receipt_path:path
     });
-
-    if (error) throw error;
-
-    message("paymentMessage", "Payment proof submitted successfully. Your request is waiting for admin review.");
-    document.getElementById("paymentReceipt").value = "";
-  } catch (error) {
-    message("paymentMessage", error.message || "Payment submission failed.");
+    if(error) throw error;
+    message("paymentMessage","Payment proof submitted. Your request is waiting for admin review.");
+    document.getElementById("paymentReceipt").value="";
+  } catch(error) {
+    message("paymentMessage",error.message||"Payment submission failed.");
   } finally {
-    button.disabled = false;
+    button.disabled=false;
   }
 }
 
 async function loadPaymentHistory() {
-  const box = document.getElementById("paymentHistory");
-  box.textContent = "Loading payment history...";
-
-  const {data, error} = await client
-    .from("payment_requests")
-    .select("package_name, amount, status, credits_granted, created_at")
-    .eq("user_id", currentUser.id)
-    .order("created_at", {ascending:false});
-
-  if (error) {
-    box.textContent = "Could not load payment history.";
-    return;
-  }
-
-  box.innerHTML = "";
-
-  if (!data || !data.length) {
-    box.textContent = "You have not submitted any payment requests yet.";
-    return;
-  }
-
-  data.forEach(payment => {
-    const item = document.createElement("div");
-    item.className = "package";
-
-    const title = document.createElement("h3");
-    title.textContent = payment.package_name;
-
-    const details = document.createElement("p");
-    details.textContent = "Amount: ₦" + Number(payment.amount).toLocaleString() + " | Status: " + payment.status + " | Credits granted: " + payment.credits_granted;
-
-    const date = document.createElement("p");
-    date.className = "muted";
-    date.textContent = new Date(payment.created_at).toLocaleString();
-
-    item.append(title, details, date);
+  const box=document.getElementById("paymentHistory");
+  box.textContent="Loading payment history...";
+  const {data,error}=await client.from("payment_requests").select("package_name,amount,status,credits_granted,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+  if(error) return box.textContent="Could not load payment history.";
+  box.innerHTML="";
+  if(!data||!data.length) return box.textContent="You have not submitted any payment requests yet.";
+  data.forEach(payment=>{
+    const item=document.createElement("div");
+    item.className="package";
+    const title=document.createElement("h3");
+    title.textContent=payment.package_name;
+    const details=document.createElement("p");
+    details.textContent="Amount: ₦"+Number(payment.amount).toLocaleString()+" | Status: "+payment.status+" | Credits granted: "+payment.credits_granted;
+    const date=document.createElement("p");
+    date.className="muted";
+    date.textContent=new Date(payment.created_at).toLocaleString();
+    item.append(title,details,date);
     box.appendChild(item);
   });
 }
 
-async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return message("cameraMessage", "Camera access is not supported here. Open RealStream in Safari using its HTTPS website address.");
+function previewReferencePhoto() {
+  const file=document.getElementById("referencePhoto").files[0];
+  const preview=document.getElementById("referencePreview");
+  if(!file) return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+    document.getElementById("referencePhoto").value="";
+    return message("photoMessage","Choose a JPG, PNG or WEBP image.");
   }
+  if(file.size>10*1024*1024) {
+    document.getElementById("referencePhoto").value="";
+    return message("photoMessage","Photo must be smaller than 10 MB.");
+  }
+  preview.src=URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+  message("photoMessage","Reference photo selected. It is previewed on this device; upload to the processing service is not yet connected.");
+}
 
+function removeReferencePhoto() {
+  const preview=document.getElementById("referencePreview");
+  if(preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
+  preview.src="";
+  preview.classList.add("hidden");
+  document.getElementById("referencePhoto").value="";
+  message("photoMessage","Reference photo removed.");
+}
+
+async function startCamera() {
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return message("cameraMessage","Camera access is unavailable. Open the HTTPS website in Safari.");
   try {
-    if (cameraStream) stopCamera();
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: {ideal: cameraFacing}},
-      audio: false
-    });
-
-    const video = document.getElementById("cameraVideo");
-    video.srcObject = cameraStream;
+    if(cameraStream) stopCamera();
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});
+    document.getElementById("cameraVideo").srcObject=cameraStream;
     document.getElementById("cameraPlaceholder").classList.add("hidden");
-    message("cameraMessage", "Camera is active.");
-  } catch (error) {
-    message("cameraMessage", "Camera could not start: " + error.message + ". Check your browser camera permission.");
+    message("cameraMessage","Camera is active.");
+  } catch(error) {
+    message("cameraMessage","Camera could not start: "+error.message+". Check browser permissions.");
   }
 }
 
 async function switchCamera() {
-  cameraFacing = cameraFacing === "user" ? "environment" : "user";
-  if (cameraStream) await startCamera();
-  else message("cameraMessage", "Selected " + (cameraFacing === "user" ? "front" : "rear") + " camera. Tap Enable Camera.");
+  cameraFacing=cameraFacing==="user"?"environment":"user";
+  if(cameraStream) await startCamera();
+  else message("cameraMessage","Selected "+(cameraFacing==="user"?"front":"rear")+" camera. Tap Enable Camera.");
 }
 
 function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
+  if(cameraStream) {
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
   }
-  document.getElementById("cameraVideo").srcObject = null;
+  document.getElementById("cameraVideo").srcObject=null;
   document.getElementById("cameraPlaceholder").classList.remove("hidden");
-  message("cameraMessage", "Camera turned off.");
+  message("cameraMessage","Camera turned off.");
 }
 
 async function loadAdminCount() {
-  document.getElementById("adminUserCount").textContent = "Not connected yet";
+  document.getElementById("adminUserCount").textContent="Not connected yet";
 }
 
 async function logout() {
   stopCamera();
   await client.auth.signOut();
-  currentUser = null;
-  currentProfile = null;
-  selectedPackage = null;
-
+  currentUser=null;
+  currentProfile=null;
+  selectedPackage=null;
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("menuButton").classList.add("hidden");
   document.getElementById("menuPanel").classList.add("hidden");
@@ -560,21 +600,19 @@ async function logout() {
   document.getElementById("home").classList.remove("hidden");
   document.getElementById("registerFields").classList.remove("hidden");
   document.getElementById("loginFields").classList.add("hidden");
-  document.getElementById("authTitle").textContent = "Create your account";
+  document.getElementById("authTitle").textContent="Create your account";
 }
 
 async function restoreSession() {
-  const {data} = await client.auth.getSession();
-  if (data.session) {
-    currentUser = data.session.user;
+  const {data}=await client.auth.getSession();
+  if(data.session) {
+    currentUser=data.session.user;
     await loadDashboard();
   }
 }
 
-client.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") {
-    currentUser = null;
-  }
+client.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT") currentUser=null;
 });
 
 restoreSession();
