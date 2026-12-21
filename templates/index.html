@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d19">
 <title>RealStream — AI Video Transformation</title>
 <style>
@@ -22,20 +22,25 @@ body{
 }
 header{
   display:flex;align-items:center;justify-content:space-between;
-  padding:18px 7%;border-bottom:1px solid #26334b;
-  position:sticky;top:0;background:#080d19ed;z-index:5
+  padding:16px 6%;border-bottom:1px solid #26334b;
+  position:sticky;top:0;background:#080d19f5;z-index:5;
+  flex-wrap:wrap;gap:12px
 }
-.logo{font-size:24px;font-weight:800;color:white}
+.logo{font-size:23px;font-weight:800;color:white}
 .logo span{color:var(--cyan)}
-nav a{color:#d5def0;text-decoration:none;margin-left:22px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:14px}
+nav a,footer a{color:var(--cyan);text-decoration:none;font-size:13px}
 button,.btn{
   background:linear-gradient(100deg,var(--blue),#6655ec);
-  color:white;border:0;border-radius:9px;padding:12px 19px;
-  font-weight:bold;cursor:pointer;text-decoration:none
+  color:white;border:0;border-radius:9px;padding:12px 18px;
+  font-weight:bold;cursor:pointer;text-decoration:none;
+  display:inline-block
 }
 button:hover,.btn:hover{opacity:.88}
+button.secondary{background:#263b60}
+button:disabled{opacity:.5;cursor:not-allowed}
 .hero{
-  padding:90px 7% 75px;text-align:center;
+  padding:85px 7%;text-align:center;
   background:radial-gradient(ellipse at 50% 0%,#17376a 0%,transparent 65%)
 }
 .tag{
@@ -46,51 +51,63 @@ button:hover,.btn:hover{opacity:.88}
 h1{font-size:clamp(38px,7vw,68px);line-height:1.1;margin:25px auto;max-width:850px}
 h1 span{color:var(--cyan)}
 .hero p{max-width:650px;margin:0 auto 28px;color:var(--muted);font-size:17px}
-section{padding:65px 7%}
-.section-title{text-align:center;margin-bottom:35px}
-.section-title h2{font-size:32px;margin-bottom:8px}
+section{padding:60px 7%}
+.section-title{text-align:center;margin-bottom:32px}
+.section-title h2{font-size:30px;margin-bottom:8px}
 .section-title p{color:var(--muted)}
 .grid{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:20px
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:18px
 }
 .card{
   background:var(--panel);border:1px solid #26334b;
-  border-radius:15px;padding:25px
+  border-radius:15px;padding:23px
 }
 .card h3{margin-top:8px}
-.card p{color:var(--muted);font-size:14px}
-.symbol{font-size:30px}
-.workspace{max-width:750px;margin:auto}
+.card p,.small{color:var(--muted);font-size:14px}
+.symbol{font-size:29px}
+.workspace,.auth-area{max-width:750px;margin:auto}
 label{display:block;margin:15px 0 7px;font-weight:bold}
 input,select{
   width:100%;padding:13px;border-radius:8px;
-  border:1px solid #35445e;background:#0a1222;
-  color:white
+  border:1px solid #35445e;background:#0a1222;color:white
 }
 input[type=file]{padding:10px}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-.action{width:100%;margin-top:22px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.action{width:100%;margin-top:18px}
 .status{
   margin-top:15px;padding:12px;border-radius:8px;
   background:#0a1222;color:var(--cyan);display:none;
   overflow-wrap:anywhere
 }
-.auth-area{max-width:500px;margin:auto}
-.auth-area button{margin-top:12px}
-.small{font-size:13px;color:var(--muted)}
+.hidden{display:none!important}
+.dashboard-top{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;flex-wrap:wrap
+}
+.stat{
+  background:#0a1222;border:1px solid #26334b;
+  border-radius:12px;padding:18px
+}
+.stat strong{display:block;font-size:27px;color:var(--cyan)}
+.camera-box{
+  background:#050914;border:1px solid #35445e;
+  border-radius:12px;overflow:hidden;margin-top:15px
+}
+video{width:100%;max-height:430px;display:block;background:#050914}
+.social-status{color:var(--muted);font-size:12px}
 footer{
   border-top:1px solid #26334b;padding:30px 7%;
   text-align:center;color:var(--muted)
 }
-footer a{color:var(--cyan);text-decoration:none}
-.hidden{display:none}
 @media(max-width:650px){
-  nav a{margin-left:9px;font-size:12px}
-  header{padding:15px 4%}
+  header{padding:14px 4%}
   .logo{font-size:20px}
-  .hero{padding:65px 5%}
-  section{padding:50px 5%}
+  nav{gap:10px}
+  nav a{font-size:12px}
+  .hero{padding:60px 5%}
+  section{padding:45px 5%}
   .form-row{grid-template-columns:1fr}
 }
 </style>
@@ -101,8 +118,10 @@ footer a{color:var(--cyan);text-decoration:none}
   <div class="logo">REAL<span>STREAM</span></div>
   <nav>
     <a href="#features">Features</a>
-    <a href="#workspace">Transform</a>
     <a href="#account">Account</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#social">Social</a>
+    <a href="#help">Help</a>
   </nav>
 </header>
 
@@ -111,37 +130,37 @@ footer a{color:var(--cyan);text-decoration:none}
   <div class="tag">NEXT-GENERATION AI VIDEO TECHNOLOGY</div>
   <h1>Transform Your Videos Into <span>Something Amazing.</span></h1>
   <p>
-    RealStream is being built to help you transform video appearances
-    using reference images and advanced AI technology.
+    Create video transformations using reference images,
+    camera features and supported social media connections.
   </p>
-  <a class="btn" href="#workspace">Get Started</a>
+  <a class="btn" href="#account">Get Started</a>
 </section>
 
 <section id="features">
   <div class="section-title">
     <h2>Explore RealStream</h2>
-    <p>Powerful features designed for your creative ideas.</p>
+    <p>Creative tools for your video experience.</p>
   </div>
   <div class="grid">
     <div class="card">
       <div class="symbol">🖼️</div>
       <h3>Reference Images</h3>
-      <p>Upload an image to guide your video transformation.</p>
+      <p>Upload a picture to guide your transformation.</p>
     </div>
     <div class="card">
       <div class="symbol">🎬</div>
       <h3>Video Transformation</h3>
-      <p>Prepare videos for AI-powered appearance transformation.</p>
+      <p>Prepare videos for AI-powered processing.</p>
     </div>
     <div class="card">
-      <div class="symbol">✨</div>
-      <h3>HD Quality</h3>
-      <p>Designed with high-quality video output in mind.</p>
+      <div class="symbol">📷</div>
+      <h3>Camera Access</h3>
+      <p>Use your phone camera with your permission.</p>
     </div>
     <div class="card">
-      <div class="symbol">📱</div>
+      <div class="symbol">🌐</div>
       <h3>Social Connections</h3>
-      <p>Future support for compatible social platforms and devices.</p>
+      <p>Connect supported social accounts through official authorization.</p>
     </div>
   </div>
 </section>
@@ -149,35 +168,79 @@ footer a{color:var(--cyan);text-decoration:none}
 <section id="account">
   <div class="section-title">
     <h2>Your RealStream Account</h2>
-    <p>Create an account or log in to access your workspace.</p>
+    <p>Create an account or log in to access your dashboard.</p>
   </div>
   <div class="card auth-area">
     <label>Username</label>
-    <input id="username" autocomplete="username" placeholder="Enter username">
+    <input id="username" autocomplete="username"
+      placeholder="Enter username" minlength="3" maxlength="40">
+
     <label>Password</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="At least 12 characters">
+    <input id="password" type="password"
+      autocomplete="current-password"
+      placeholder="At least 5 characters" minlength="5">
+
     <div class="form-row">
       <button onclick="registerUser()">Create Account</button>
       <button onclick="loginUser()">Log In</button>
     </div>
+
     <div id="authStatus" class="status"></div>
     <p class="small">Keep your password private. Never share it with anyone.</p>
+  </div>
+</section>
+
+<section id="dashboard" class="hidden">
+  <div class="section-title">
+    <h2>Your Dashboard</h2>
+    <p>Welcome to your personal RealStream workspace.</p>
+  </div>
+
+  <div class="card">
+    <div class="dashboard-top">
+      <div>
+        <h3 id="welcomeName">Welcome</h3>
+        <p class="small">Your account overview</p>
+      </div>
+      <button class="secondary" onclick="logoutUser()">Log Out</button>
+    </div>
+
+    <div class="grid" style="margin-top:20px">
+      <div class="stat">
+        <span class="small">Available Credits</span>
+        <strong id="creditCount">—</strong>
+      </div>
+      <div class="stat">
+        <span class="small">Account</span>
+        <strong style="font-size:18px">Active session</strong>
+      </div>
+    </div>
+
+    <p class="small" style="margin-top:20px">
+      Your transformation history and subscription management
+      will be connected as the backend features are added.
+    </p>
+    <a class="btn" href="#workspace">Open Workspace</a>
+    <a class="btn" href="#packages">View Packages</a>
   </div>
 </section>
 
 <section id="workspace">
   <div class="section-title">
     <h2>Video Transformation Workspace</h2>
-    <p>Log in first, then upload your reference image and video.</p>
+    <p>Log in before uploading your image and video.</p>
   </div>
+
   <div class="card workspace">
     <div class="small" id="accountInfo">You are not logged in.</div>
 
     <label>Reference Image</label>
-    <input id="referenceImage" type="file" accept="image/jpeg,image/png,image/webp">
+    <input id="referenceImage" type="file"
+      accept="image/jpeg,image/png,image/webp">
 
     <label>Driving Video</label>
-    <input id="drivingVideo" type="file" accept="video/mp4,video/quicktime,video/webm">
+    <input id="drivingVideo" type="file"
+      accept="video/mp4,video/quicktime,video/webm">
 
     <label>Output Quality</label>
     <select id="quality">
@@ -185,16 +248,91 @@ footer a{color:var(--cyan);text-decoration:none}
       <option value="Ultra-realistic HD">Ultra-realistic HD</option>
     </select>
 
-    <button class="action" onclick="startTransformation()">Create Transformation Job</button>
-    <button class="action" onclick="checkCredits()" style="background:#263b60">Check Credits</button>
+    <button class="action" onclick="startTransformation()">
+      Create Transformation Job
+    </button>
+    <button class="action secondary" onclick="checkCredits()">
+      Refresh Credits
+    </button>
     <div id="workStatus" class="status"></div>
   </div>
+</section>
+
+<section id="camera">
+  <div class="section-title">
+    <h2>Live Camera</h2>
+    <p>Allow camera access to preview your front or rear camera.</p>
+  </div>
+
+  <div class="card workspace">
+    <label>Choose Camera</label>
+    <select id="cameraChoice">
+      <option value="user">Front Camera</option>
+      <option value="environment">Rear Camera</option>
+    </select>
+
+    <button class="action" onclick="startCamera()">Allow Camera Access</button>
+    <button class="action secondary" onclick="stopCamera()">Stop Camera</button>
+
+    <div class="camera-box">
+      <video id="cameraPreview" autoplay playsinline muted></video>
+    </div>
+    <div id="cameraStatus" class="status"></div>
+    <p class="small">
+      Camera access requires your permission and a secure HTTPS connection.
+      This preview does not yet apply AI transformation.
+    </p>
+  </div>
+</section>
+
+<section id="social">
+  <div class="section-title">
+    <h2>Social Media Connections</h2>
+    <p>Connect your own accounts where official integrations are supported.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="symbol">🎵</div>
+      <h3>TikTok</h3>
+      <p>Account authorization and supported publishing features.</p>
+      <div class="social-status">Integration setup required</div>
+    </div>
+    <div class="card">
+      <div class="symbol">📸</div>
+      <h3>Instagram</h3>
+      <p>Supported account and media integrations.</p>
+      <div class="social-status">Integration setup required</div>
+    </div>
+    <div class="card">
+      <div class="symbol">📘</div>
+      <h3>Facebook</h3>
+      <p>Supported Meta account connections.</p>
+      <div class="social-status">Integration setup required</div>
+    </div>
+    <div class="card">
+      <div class="symbol">💬</div>
+      <h3>WhatsApp</h3>
+      <p>Supported WhatsApp Business integrations.</p>
+      <div class="social-status">Integration setup required</div>
+    </div>
+    <div class="card">
+      <div class="symbol">🟣</div>
+      <h3>Twitch</h3>
+      <p>Supported streaming and account connections.</p>
+      <div class="social-status">Integration setup required</div>
+    </div>
+  </div>
+  <p class="small">
+    RealStream will only connect accounts with the owner's authorization.
+    It will not copy passwords or take over social media accounts.
+  </p>
 </section>
 
 <section id="packages">
   <div class="section-title">
     <h2>RealStream Plans</h2>
-    <p>Five subscription levels are planned.</p>
+    <p>Choose from our five planned subscription levels.</p>
   </div>
   <div class="grid">
     <div class="card"><h3>Starter</h3><p>For getting started.</p></div>
@@ -203,16 +341,39 @@ footer a{color:var(--cyan);text-decoration:none}
     <div class="card"><h3>Professional</h3><p>For advanced creators.</p></div>
     <div class="card"><h3>Premium</h3><p>For maximum access.</p></div>
   </div>
-  <p class="small" style="text-align:center;margin-top:20px">
+  <p class="small" style="text-align:center">
     Package prices, credits and durations will be configured by the owner.
+    Payment and receipt processing are not connected yet.
   </p>
 </section>
 
-<section>
+<section id="admin">
   <div class="section-title">
-    <h2>Need Help?</h2>
-    <p>Connect with the RealStream community.</p>
-    <a class="btn" href="https://t.me/+Diyu2nKzBlIyMzFk" target="_blank" rel="noopener">
+    <h2>Owner Administration</h2>
+    <p>Private administration for the RealStream owner.</p>
+  </div>
+  <div class="card workspace">
+    <p>Designated owner email: <strong>realstream.ng@gmail.com</strong></p>
+    <p class="small">
+      The secure admin dashboard is being prepared.
+      Admin access will be verified by the backend after authentication
+      and database configuration.
+    </p>
+    <div class="social-status">Admin backend setup required</div>
+  </div>
+</section>
+
+<section id="help">
+  <div class="section-title">
+    <h2>RealStream Help Centre</h2>
+    <p>Need assistance? Contact our support channels.</p>
+    <p>
+      Email:
+      <a href="mailto:realstream.ng@gmail.com">realstream.ng@gmail.com</a>
+    </p>
+    <a class="btn"
+      href="https://t.me/+Diyu2nKzBlIyMzFk"
+      target="_blank" rel="noopener">
       Join Our Telegram
     </a>
   </div>
@@ -223,10 +384,12 @@ footer a{color:var(--cyan);text-decoration:none}
   <div class="logo">REAL<span>STREAM</span></div>
   <p>Creating new possibilities with AI video technology.</p>
   <p>© 2026 RealStream. All rights reserved.</p>
+  <a href="mailto:realstream.ng@gmail.com">Contact Support</a>
 </footer>
 
 <script>
 let authToken = localStorage.getItem("realstream_token") || "";
+let cameraStream = null;
 
 function showStatus(id, message) {
   const box = document.getElementById(id);
@@ -242,25 +405,44 @@ function credentials() {
 }
 
 async function api(url, options = {}) {
-  const headers = options.headers || {};
-  if (authToken) headers.Authorization = "Bearer " + authToken;
+  const headers = {...(options.headers || {})};
+
+  if (authToken) {
+    headers.Authorization = "Bearer " + authToken;
+  }
+
   options.headers = headers;
 
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
 
-  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  if (!response.ok) {
+    throw new Error(data.error || "Something went wrong.");
+  }
+
   return data;
 }
 
 async function registerUser() {
   const details = credentials();
+
+  if (details.username.length < 3) {
+    showStatus("authStatus", "Username must be at least 3 characters.");
+    return;
+  }
+
+  if (details.password.length < 5) {
+    showStatus("authStatus", "Password must be at least 5 characters.");
+    return;
+  }
+
   try {
     const data = await api("/register", {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify(details)
     });
+
     showStatus("authStatus", data.message + ". You can now log in.");
   } catch (error) {
     showStatus("authStatus", error.message);
@@ -269,16 +451,24 @@ async function registerUser() {
 
 async function loginUser() {
   const details = credentials();
+
+  if (details.password.length < 5) {
+    showStatus("authStatus", "Please enter your password.");
+    return;
+  }
+
   try {
     const data = await api("/login", {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify(details)
     });
+
     authToken = data.token;
     localStorage.setItem("realstream_token", authToken);
+
     showStatus("authStatus", "Login successful!");
-    checkCredits();
+    await checkCredits();
   } catch (error) {
     showStatus("authStatus", error.message);
   }
@@ -289,13 +479,44 @@ async function checkCredits() {
     showStatus("workStatus", "Please log in first.");
     return;
   }
+
   try {
     const data = await api("/credits");
+
     document.getElementById("accountInfo").textContent =
-      "Logged in as " + data.username + " — " + data.credits + " credits available.";
+      "Logged in as " + data.username + " — " +
+      data.credits + " credits available.";
+
+    document.getElementById("welcomeName").textContent =
+      "Welcome, " + data.username;
+
+    document.getElementById("creditCount").textContent =
+      data.credits;
+
+    document.getElementById("dashboard").classList.remove("hidden");
+
     showStatus("workStatus", "Available credits: " + data.credits);
   } catch (error) {
     showStatus("workStatus", error.message);
+
+    if (error.message.toLowerCase().includes("session")) {
+      logoutUser(false);
+    }
+  }
+}
+
+function logoutUser(showMessage = true) {
+  authToken = "";
+  localStorage.removeItem("realstream_token");
+
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("accountInfo").textContent =
+    "You are not logged in.";
+
+  document.getElementById("creditCount").textContent = "—";
+
+  if (showMessage) {
+    showStatus("authStatus", "You have logged out.");
   }
 }
 
@@ -337,17 +558,63 @@ async function startTransformation() {
       })
     });
 
-    showStatus("workStatus",
-      "Job created successfully. Job ID: " + job.job_id +
-      ". Current status: " + job.status +
-      ". Processing is not yet connected."
+    showStatus(
+      "workStatus",
+      "Job created. ID: " + job.job_id +
+      ". Status: " + job.status +
+      ". AI processing is not yet connected."
     );
   } catch (error) {
     showStatus("workStatus", error.message);
   }
 }
 
-if (authToken) checkCredits();
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showStatus("cameraStatus",
+      "Camera access is unavailable. Open this website using HTTPS in a supported browser.");
+    return;
+  }
+
+  stopCamera(false);
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: {
+          ideal: document.getElementById("cameraChoice").value
+        }
+      }
+    });
+
+    document.getElementById("cameraPreview").srcObject = cameraStream;
+    showStatus("cameraStatus", "Camera is active.");
+  } catch (error) {
+    showStatus("cameraStatus",
+      "Camera permission was denied or the camera is unavailable: " +
+      error.message);
+  }
+}
+
+function stopCamera(showMessage = true) {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  document.getElementById("cameraPreview").srcObject = null;
+
+  if (showMessage) {
+    showStatus("cameraStatus", "Camera stopped.");
+  }
+}
+
+window.addEventListener("beforeunload", stopCamera);
+
+if (authToken) {
+  checkCredits();
+}
 </script>
 </body>
 </html>
