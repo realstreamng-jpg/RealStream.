@@ -2,3 +2,4 @@
 Flask>=3.1,<4
 gunicorn>=23,<24
 replicate>=1.0.0
+supabase>=2.0.0
