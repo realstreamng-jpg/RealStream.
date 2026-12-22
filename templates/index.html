@@ -1,10 +1,17 @@
-{% raw %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080d19">
+<meta name="description" content="RealStream mobile video transformation studio.">
+<meta name="application-name" content="RealStream">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RealStream">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/realstream-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/realstream-180.png">
 <title>RealStream — AI Video Transformation</title>
 <!-- RealStream update: separate payment screen, compact package editor and configurable browser-side session limit. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -66,6 +73,8 @@ video{width:100%;max-height:430px;object-fit:contain;background:#050a12;display:
 .session-inline .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .package-save{margin-top:8px}
 .admin-item input{margin:5px 0}
+.install-app{width:auto;min-width:74px;padding:9px 11px;margin:0 8px 0 auto;font-size:12px;background:#22d3ee;color:#06111c}
+header{gap:8px}
 button{touch-action:manipulation}
 button:active{transform:scale(.99)}
 .camera-actions button{margin:0}
@@ -92,7 +101,7 @@ small{color:var(--muted)}
 </style>
 </head>
 <body>
-<header><div class="logo">REALSTREAM</div><button id="menuButton" class="menu-button hidden" onclick="toggleMenu()" aria-label="Open menu">☰</button></header>
+<header><div class="logo">REALSTREAM</div><button id="installAppButton" class="install-app hidden" type="button" onclick="installRealStreamApp()">Install App</button><button id="menuButton" class="menu-button hidden" onclick="toggleMenu()" aria-label="Open menu">☰</button></header>
 <div id="menuPanel" class="menu-panel hidden">
 <button onclick="showPage('dashboardPage')">Dashboard</button>
 <button onclick="showPage('cameraPage')">Camera Studio</button>
@@ -442,9 +451,21 @@ function renderAdminCustomers(rows,error){adminCustomers.innerHTML="";if(error){
 async function logout(){stopLive("Session stopped because you signed out.");stopCamera();await client.auth.signOut();currentUser=null;currentProfile=null;selectedPackage=null;referenceItems.forEach(x=>{if(x.url)URL.revokeObjectURL(x.url)});referenceItems=[];selectedReferenceId=null;renderReferencePhotos();dashboard.classList.add("hidden");menuButton.classList.add("hidden");menuPanel.classList.add("hidden");account.classList.remove("hidden");home.classList.remove("hidden");registerFields.classList.remove("hidden");loginFields.classList.add("hidden");authTitle.textContent="Create your account"}
 async function restoreSession(){let {data}=await client.auth.getSession();if(data.session){currentUser=data.session.user;await loadDashboard()}}
 client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")currentUser=null});
+// RealStream PWA: enables installation as a home-screen app.
+let realStreamInstallPrompt=null;
+const realStreamInstallButton=document.getElementById("installAppButton");
+const isIOSDevice=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+if(isIOSDevice){realStreamInstallButton.classList.remove("hidden");}
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();realStreamInstallPrompt=event;realStreamInstallButton.classList.remove("hidden")});
+window.addEventListener("appinstalled",()=>{realStreamInstallPrompt=null;realStreamInstallButton.classList.add("hidden")});
+async function installRealStreamApp(){
+ if(realStreamInstallPrompt){realStreamInstallPrompt.prompt();const choice=await realStreamInstallPrompt.userChoice;realStreamInstallPrompt=null;if(choice?.outcome==="accepted")realStreamInstallButton.classList.add("hidden");return;}
+ if(isIOSDevice){alert("To install RealStream: tap the Share button in Safari, then choose Add to Home Screen, and tap Add.");return;}
+ alert("Open your browser menu and choose Install app or Add to Home Screen.");
+}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("/sw.js").catch(error=>console.warn("RealStream offline support could not start:",error))})}
+
 restoreSession();
 </script>
 </body>
 </html>
-
-{% endraw %}
